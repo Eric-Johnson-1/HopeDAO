@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "description": "Decentralized crowdfunding DAO",
-  "scripts": {},
-  "license": "MIT"
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "clean": "hardhat clean"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.4"
+  }
 }
