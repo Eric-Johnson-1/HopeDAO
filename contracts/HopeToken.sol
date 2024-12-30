@@ -27,4 +27,8 @@ contract HopeToken is ERC20, ERC20Permit, ERC20Votes, Ownable {
     }
 
     function burn(uint256 amount) external { _burn(msg.sender, amount); }
+    function burnFrom(address account, uint256 amount) external {
+        _spendAllowance(account, msg.sender, amount);
+        _burn(account, amount);
+    }
 }
