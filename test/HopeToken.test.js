@@ -23,4 +23,15 @@ describe("HopeToken", function () {
     await token.transfer(user1.address, ethers.parseEther("1000"));
     expect(await token.balanceOf(user1.address)).to.equal(ethers.parseEther("1000"));
   });
+
+  it("should burn tokens", async function () {
+    await token.burn(ethers.parseEther("100"));
+    const bal = await token.balanceOf(owner.address);
+    expect(bal).to.be.lt(await token.totalSupply());
+  });
+
+  it("should support delegation", async function () {
+    await token.delegate(owner.address);
+    expect(await token.getVotes(owner.address)).to.be.gt(0);
+  });
 });
