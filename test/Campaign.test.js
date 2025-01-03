@@ -23,4 +23,14 @@ describe("Campaign", function () {
     await campaign.connect(donor2).donate({ value: ethers.parseEther("0.3") });
     expect(await campaign.getDonorCount()).to.equal(2);
   });
+
+  it("should reject donation exceeding goal", async function () {
+    await expect(campaign.connect(donor1).donate({ value: ethers.parseEther("11") })).to.be.reverted;
+  });
+
+  it("should allow refund after cancel", async function () {
+    await campaign.connect(donor1).donate({ value: ethers.parseEther("5") });
+    await campaign.connect(creator).cancel();
+    await campaign.connect(donor1).claimRefund();
+  });
 });
