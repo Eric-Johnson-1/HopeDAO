@@ -14,6 +14,8 @@ contract CampaignFactory is Ownable, Pausable {
     event CampaignCreated(address indexed campaign, address indexed creator);
     error InvalidTreasury();
     error InvalidFeeRate();
+    error InvalidGoal();
+    error InvalidDeadline();
 
     constructor(address _owner, address _treasury, uint256 _feeRate) Ownable(_owner) {
         if (_treasury == address(0)) revert InvalidTreasury();
@@ -23,6 +25,8 @@ contract CampaignFactory is Ownable, Pausable {
     }
 
     function createCampaign(uint256 goal, uint256 deadline, string memory uri) external whenNotPaused returns (address) {
+        if (goal == 0) revert InvalidGoal();
+        if (deadline <= block.timestamp) revert InvalidDeadline();
         Campaign c = new Campaign(msg.sender, goal, deadline, uri);
         campaigns[address(c)] = true;
         allCampaigns.push(address(c));
