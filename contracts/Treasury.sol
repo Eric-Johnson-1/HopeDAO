@@ -19,6 +19,7 @@ contract Treasury is AccessControl, ReentrancyGuard, Pausable {
     event TokenWithdrawn(address indexed token, address indexed to, uint256 amount);
     error DailyLimitExceeded();
     error EthTransferFailed();
+    error ZeroAmount();
 
     constructor(address dao, address guardian, uint256 _dailyLimit) {
         _grantRole(DEFAULT_ADMIN_ROLE, dao);
@@ -28,6 +29,7 @@ contract Treasury is AccessControl, ReentrancyGuard, Pausable {
     }
 
     function withdraw(address to, uint256 amount) external onlyRole(DAO_ROLE) nonReentrant whenNotPaused {
+        if (amount == 0) revert ZeroAmount();
         uint256 today = block.timestamp / 1 days;
         if (dailyWithdrawn[today] + amount > dailyLimit) revert DailyLimitExceeded();
         dailyWithdrawn[today] += amount;
@@ -37,6 +39,7 @@ contract Treasury is AccessControl, ReentrancyGuard, Pausable {
     }
 
     function withdrawToken(IERC20 token, address to, uint256 amount) external onlyRole(DAO_ROLE) nonReentrant whenNotPaused {
+        if (amount == 0) revert ZeroAmount();
         token.safeTransfer(to, amount);
         emit TokenWithdrawn(address(token), to, amount);
     }
