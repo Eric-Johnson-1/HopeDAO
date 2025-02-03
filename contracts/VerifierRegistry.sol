@@ -23,66 +23,53 @@ contract VerifierRegistry is AccessControl, ReentrancyGuard {
     mapping(address => Verifier) public verifiers;
     address[] public activeVerifiers;
     mapping(address => uint256) private _activeVerifierIndex;
-    uint256 public activeVerifierCount;
-    uint256 public totalStaked;
+    uint256 public activeVerifierCount; uint256 public totalStaked;
     event VerifierRegistered(address indexed verifier, uint256 stakeAmount);
+    event VerifierStakeIncreased(address indexed verifier, uint256 additional, uint256 total);
     event VerifierUnstakeRequested(address indexed verifier, uint256 unlockTime);
     event VerifierUnstaked(address indexed verifier, uint256 amount);
     event VerifierSlashed(address indexed verifier, uint256 amount, uint256 remaining);
     event VerifierRewarded(address indexed verifier, uint256 amount);
+    event VerifierDeactivated(address indexed verifier, string reason);
     event ReputationUpdated(address indexed verifier, uint256 oldRep, uint256 newRep);
-    error AlreadyRegistered();
+    error AlreadyRegistered(); error NotRegistered();
     error InsufficientStake(uint256 provided, uint256 required);
-    error VerifierNotActive();
-    error UnstakeCooldownNotMet(uint256 unlockTime);
-    error NoUnstakeRequest();
-    error ZeroAmount();
-    constructor(IERC20 _token, address admin) {
-        hopeToken = _token; _grantRole(DEFAULT_ADMIN_ROLE, admin); _grantRole(GOVERNANCE_ROLE, admin);
-    }
+    error VerifierNotActive(); error UnstakeCooldownNotMet(uint256 unlockTime);
+    error NoUnstakeRequest(); error ZeroAmount();
+    constructor(IERC20 _token, address admin) { hopeToken = _token; _grantRole(DEFAULT_ADMIN_ROLE, admin); _grantRole(GOVERNANCE_ROLE, admin); }
     function register(uint256 amount) external nonReentrant {
-        if (verifiers[msg.sender].isActive) revert AlreadyRegistered();
-        if (amount < MIN_STAKE) revert InsufficientStake(amount, MIN_STAKE);
+        if (verifiers[msg.sender].isActive) revert AlreadyRegistered(); if (amount < MIN_STAKE) revert InsufficientStake(amount, MIN_STAKE);
         hopeToken.safeTransferFrom(msg.sender, address(this), amount);
         verifiers[msg.sender] = Verifier(amount, VerificationLib.MAX_REPUTATION / 2, 0, 0, uint64(block.timestamp), 0, true);
-        _activeVerifierIndex[msg.sender] = activeVerifiers.length;
-        activeVerifiers.push(msg.sender); activeVerifierCount++; totalStaked += amount;
+        _activeVerifierIndex[msg.sender] = activeVerifiers.length; activeVerifiers.push(msg.sender); activeVerifierCount++; totalStaked += amount;
         emit VerifierRegistered(msg.sender, amount);
     }
-    function requestUnstake() external {
-        if (!verifiers[msg.sender].isActive) revert VerifierNotActive();
-        verifiers[msg.sender].unstakeRequestAt = uint64(block.timestamp);
-        emit VerifierUnstakeRequested(msg.sender, block.timestamp + UNSTAKE_COOLDOWN);
+    function increaseStake(uint256 amount) external nonReentrant {
+        if (!verifiers[msg.sender].isActive) revert VerifierNotActive(); if (amount == 0) revert ZeroAmount();
+        hopeToken.safeTransferFrom(msg.sender, address(this), amount);
+        verifiers[msg.sender].staked += amount; totalStaked += amount;
+        emit VerifierStakeIncreased(msg.sender, amount, verifiers[msg.sender].staked);
     }
+    function requestUnstake() external { if (!verifiers[msg.sender].isActive) revert VerifierNotActive(); verifiers[msg.sender].unstakeRequestAt = uint64(block.timestamp); emit VerifierUnstakeRequested(msg.sender, block.timestamp + UNSTAKE_COOLDOWN); }
     function unstake() external nonReentrant {
-        Verifier storage v = verifiers[msg.sender];
-        if (v.unstakeRequestAt == 0) revert NoUnstakeRequest();
+        Verifier storage v = verifiers[msg.sender]; if (v.unstakeRequestAt == 0) revert NoUnstakeRequest();
         if (block.timestamp < v.unstakeRequestAt + UNSTAKE_COOLDOWN) revert UnstakeCooldownNotMet(v.unstakeRequestAt + UNSTAKE_COOLDOWN);
         uint256 amount = v.staked; v.staked = 0; v.isActive = false; v.unstakeRequestAt = 0;
-        _removeActiveVerifier(msg.sender); totalStaked -= amount;
-        hopeToken.safeTransfer(msg.sender, amount);
-        emit VerifierUnstaked(msg.sender, amount);
+        _removeActiveVerifier(msg.sender); totalStaked -= amount; hopeToken.safeTransfer(msg.sender, amount); emit VerifierUnstaked(msg.sender, amount);
     }
     function slash(address verifier, uint256 amount) external onlyRole(GOVERNANCE_ROLE) nonReentrant {
-        Verifier storage v = verifiers[verifier];
-        if (!v.isActive) revert VerifierNotActive();
-        uint256 s = amount > v.staked ? v.staked : amount;
-        v.staked -= s; totalStaked -= s;
-        uint256 old = v.reputation;
-        v.reputation = VerificationLib.updateReputation(v.reputation, false);
+        Verifier storage v = verifiers[verifier]; if (!v.isActive) revert VerifierNotActive();
+        uint256 s = amount > v.staked ? v.staked : amount; v.staked -= s; totalStaked -= s;
+        uint256 old = v.reputation; v.reputation = VerificationLib.updateReputation(v.reputation, false);
         emit ReputationUpdated(verifier, old, v.reputation);
-        if (v.staked < MIN_STAKE) { v.isActive = false; _removeActiveVerifier(verifier); }
-        hopeToken.safeTransfer(msg.sender, s);
-        emit VerifierSlashed(verifier, s, v.staked);
+        if (v.staked < MIN_STAKE) { v.isActive = false; _removeActiveVerifier(verifier); emit VerifierDeactivated(verifier, "Below minimum stake"); }
+        hopeToken.safeTransfer(msg.sender, s); emit VerifierSlashed(verifier, s, v.staked);
     }
     function reward(address verifier) external onlyRole(GOVERNANCE_ROLE) {
-        Verifier storage v = verifiers[verifier];
-        if (!v.isActive) revert VerifierNotActive();
-        v.correctCount++; v.totalVerified++;
-        uint256 old = v.reputation;
+        Verifier storage v = verifiers[verifier]; if (!v.isActive) revert VerifierNotActive();
+        v.correctCount++; v.totalVerified++; uint256 old = v.reputation;
         v.reputation = VerificationLib.updateReputation(v.reputation, true);
-        emit ReputationUpdated(verifier, old, v.reputation);
-        emit VerifierRewarded(verifier, VERIFICATION_REWARD);
+        emit ReputationUpdated(verifier, old, v.reputation); emit VerifierRewarded(verifier, VERIFICATION_REWARD);
     }
     function _removeActiveVerifier(address v) internal {
         uint256 i = _activeVerifierIndex[v]; uint256 last = activeVerifiers.length - 1;
