@@ -21,3 +21,7 @@ Thumbs.db
 
 # Debug
 npm-debug.log*
+
+# Coverage
+coverage/
+lcov-report/
