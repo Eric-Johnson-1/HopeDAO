@@ -34,4 +34,12 @@ contract HopeToken is ERC20, ERC20Permit, ERC20Votes, Ownable {
     }
 
     // ==================== Overrides Required by Solidity ====================
+
+    /**
+     * @dev Override required by ERC20Votes to update vote checkpoints on transfers.
+     */
+    function _update(address from, address to, uint256 value) internal override(ERC20, ERC20Votes) {
+        super._update(from, to, value);
+    }
+
 }
