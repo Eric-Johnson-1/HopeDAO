@@ -121,4 +121,78 @@ contract Treasury is AccessControl, ReentrancyGuard, Pausable {
 
     // ==================== Withdrawal Functions ====================
 
+    /**
+     * @notice Withdraw ETH from the treasury (governance only).
+     * @param to Recipient address.
+     * @param amount Amount to withdraw.
+     * @param reason Description of the withdrawal purpose.
+     */
+    function withdraw(
+        address to,
+        uint256 amount,
+        string calldata reason
+    ) external onlyRole(GOVERNOR_ROLE) nonReentrant whenNotPaused {
+        if (to == address(0)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+        if (amount > address(this).balance) {
+            revert InsufficientBalance(amount, address(this).balance);
+        }
+
+        _checkAndUpdateDailyLimit(address(0), amount);
+
+        (bool success,) = to.call{value: amount}("");
+        if (!success) revert EthTransferFailed();
+
+        emit FundsWithdrawn(to, address(0), amount, reason);
+    }
+
+    /**
+     * @notice Withdraw ERC-20 tokens from the treasury (governance only).
+     * @param token The token address.
+     * @param to Recipient address.
+     * @param amount Amount to withdraw.
+     * @param reason Description of the withdrawal purpose.
+     */
+    function withdrawToken(
+        address token,
+        address to,
+        uint256 amount,
+        string calldata reason
+    ) external onlyRole(GOVERNOR_ROLE) nonReentrant whenNotPaused {
+        if (to == address(0) || token == address(0)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+
+        uint256 balance = IERC20(token).balanceOf(address(this));
+        if (amount > balance) revert InsufficientBalance(amount, balance);
+
+        _checkAndUpdateDailyLimit(token, amount);
+
+        IERC20(token).safeTransfer(to, amount);
+
+        emit FundsWithdrawn(to, token, amount, reason);
+    }
+
+    /**
+     * @notice Distribute matching funds to a campaign (governance only).
+     * @param campaign The campaign contract address.
+     * @param token The token to distribute (address(0) for ETH).
+     * @param amount The matching amount.
+     */
+    function distributeMatchingFunds(
+        address campaign,
+        address token,
+        uint256 amount
+    ) external onlyRole(GOVERNOR_ROLE) nonReentrant whenNotPaused {
+        if (campaign == address(0)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+
+        _checkAndUpdateDailyLimit(token, amount);
+        totalMatchingDistributed += amount;
+
+        if (token == address(0)) {
+            if (amount > address(this).balance) {
+                revert InsufficientBalance(amount, address(this).balance);
+            }
+}
+}
 }

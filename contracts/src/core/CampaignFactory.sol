@@ -105,5 +105,52 @@ contract CampaignFactory is Ownable, Pausable {
         if (!CampaignLib.validateConfig(config)) revert InvalidConfig();
 
         // Set creator to msg.sender
-}
+        config.creator = msg.sender;
+
+        uint256 newId = campaignCount++;
+
+        // Deploy a new Campaign contract
+        Campaign campaign = new Campaign(newId, config, feeRate, treasury);
+        address campaignAddress = address(campaign);
+
+        campaigns[newId] = campaignAddress;
+        creatorCampaigns[msg.sender].push(newId);
+
+        emit CampaignCreated(newId, campaignAddress, msg.sender, config.goalAmount, config.paymentToken);
+
+        return (newId, campaignAddress);
+    }
+
+    /**
+     * @notice Approve a pending campaign to start accepting donations.
+     * @param _campaignId The campaign ID to approve.
+     */
+    function approveCampaign(uint256 _campaignId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).approve();
+        emit CampaignApproved(_campaignId);
+    }
+
+    /**
+     * @notice Approve a milestone and release its funds.
+     * @param _campaignId The campaign ID.
+     * @param milestoneId The milestone index.
+     */
+    function approveMilestone(uint256 _campaignId, uint256 milestoneId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).approveMilestone(milestoneId);
+        emit MilestoneApproved(_campaignId, milestoneId);
+    }
+
+    /**
+     * @notice Reject a milestone.
+     * @param _campaignId The campaign ID.
+     * @param milestoneId The milestone index.
+     */
+    function rejectMilestone(uint256 _campaignId, uint256 milestoneId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).rejectMilestone(milestoneId);
+        emit MilestoneRejected(_campaignId, milestoneId);
+    }
+
 }

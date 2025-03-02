@@ -171,4 +171,95 @@ contract Campaign is ReentrancyGuard, Pausable {
 
     // ==================== Core Functions ====================
 
+    /**
+     * @notice Approve the campaign to start accepting donations (called by factory/DAO).
+     */
+    function approve() external onlyFactory onlyStatus(CampaignLib.CampaignStatus.PendingReview) {
+        _updateStatus(CampaignLib.CampaignStatus.Active);
+        // Set first milestone to in-progress
+        if (milestones.length > 0) {
+            milestones[0].status = CampaignLib.MilestoneStatus.InProgress;
+        }
+    }
+
+    /**
+     * @notice Donate to this campaign.
+     * @param amount The amount to donate (ignored for ETH donations, uses msg.value).
+     */
+    function donate(uint256 amount) external payable nonReentrant whenNotPaused onlyStatus(CampaignLib.CampaignStatus.Active) {
+        if (block.timestamp > deadline) revert CampaignExpired();
+
+        uint256 donationAmount;
+
+        if (paymentToken == address(0)) {
+            // ETH donation
+            if (msg.value == 0) revert ZeroAmount();
+            donationAmount = msg.value;
+        } else {
+            // ERC-20 donation
+            if (amount == 0) revert ZeroAmount();
+            donationAmount = amount;
+            IERC20(paymentToken).safeTransferFrom(msg.sender, address(this), donationAmount);
+        }
+
+        uint256 remaining = goalAmount - totalRaised;
+        if (donationAmount > remaining) revert GoalExceeded(donationAmount, remaining);
+
+        // Track donor
+        if (!_hasDonated[msg.sender]) {
+            _hasDonated[msg.sender] = true;
+            donors.push(msg.sender);
+        }
+        donations[msg.sender] += donationAmount;
+        totalRaised += donationAmount;
+
+        emit DonationReceived(msg.sender, paymentToken, donationAmount, totalRaised);
+    }
+
+    /**
+     * @notice Submit evidence for the current milestone (creator only).
+     * @param evidenceHash IPFS hash of the evidence documents.
+     */
+    function submitMilestoneEvidence(bytes32 evidenceHash) external onlyCreator {
+        if (status != CampaignLib.CampaignStatus.Active && status != CampaignLib.CampaignStatus.MilestoneReview) {
+            revert InvalidStatus(status, CampaignLib.CampaignStatus.Active);
+        }
+
+        uint256 msId = currentMilestone;
+        if (msId >= milestones.length) revert InvalidMilestone(msId);
+
+        CampaignLib.Milestone storage ms = milestones[msId];
+        if (ms.status != CampaignLib.MilestoneStatus.InProgress && ms.status != CampaignLib.MilestoneStatus.Rejected) {
+            revert MilestoneNotPending();
+        }
+
+        ms.evidenceHash = evidenceHash;
+        ms.status = CampaignLib.MilestoneStatus.UnderReview;
+        _updateStatus(CampaignLib.CampaignStatus.MilestoneReview);
+
+        emit MilestoneEvidenceSubmitted(msId, evidenceHash);
+    }
+
+    /**
+     * @notice Approve a milestone and release its funds (called by factory after DAO vote).
+     * @param milestoneId The milestone index to approve.
+     */
+    function approveMilestone(uint256 milestoneId) external onlyFactory nonReentrant {
+        if (milestoneId >= milestones.length) revert InvalidMilestone(milestoneId);
+
+        CampaignLib.Milestone storage ms = milestones[milestoneId];
+        if (ms.status != CampaignLib.MilestoneStatus.UnderReview) revert MilestoneNotUnderReview();
+
+        ms.status = CampaignLib.MilestoneStatus.Approved;
+
+        // Calculate fee and net release amount
+        uint256 releaseAmount = ms.targetAmount;
+        uint256 fee = CampaignLib.calculateFee(releaseAmount, feeRate);
+        uint256 netAmount = releaseAmount - fee;
+
+        ms.releasedAmount = releaseAmount;
+        totalReleased += releaseAmount;
+
+        // Transfer funds
+}
 }
