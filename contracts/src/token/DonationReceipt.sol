@@ -68,4 +68,55 @@ contract DonationReceipt is ERC1155, AccessControl {
     /// @notice Thrown when providing a zero amount
     error ZeroAmount();
 
+    /**
+     * @notice Deploys the DonationReceipt contract.
+     * @param admin The address that will be granted the default admin role.
+     * @param baseURI The base URI for token metadata.
+     */
+    constructor(address admin, string memory baseURI) ERC1155(baseURI) {
+        if (admin == address(0)) revert ZeroAddress();
+
+        _baseTokenURI = baseURI;
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+    }
+
+    // ==================== Core Functions ====================
+
+    /**
+     * @notice Records a donation and mints the appropriate tier NFT if a new tier is reached.
+     * @param donor The address of the donor.
+     * @param campaignId The ID of the campaign being donated to.
+     * @param amount The donation amount in USDC base units (6 decimals).
+     */
+    function recordDonation(
+        address donor,
+        uint256 campaignId,
+        uint256 amount
+    ) external onlyRole(MINTER_ROLE) {
+        if (donor == address(0)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
+
+        // Track if this is a new donor
+        if (!_isDonor[donor]) {
+            _isDonor[donor] = true;
+            totalDonors++;
+        }
+
+        // Update donation totals
+        uint256 previousTotal = donorTotalDonated[donor];
+        donorCampaignTotal[donor][campaignId] += amount;
+        donorTotalDonated[donor] += amount;
+        uint256 newTotal = donorTotalDonated[donor];
+
+        // Check if donor has reached a new tier and mint the corresponding NFT
+        for (uint256 i = 0; i < tierThresholds.length; i++) {
+            uint256 tierId = i + 1;
+            // Mint only if the donor just crossed this tier threshold
+            if (previousTotal < tierThresholds[i] && newTotal >= tierThresholds[i]) {
+                _mint(donor, tierId, 1, "");
+                emit ReceiptMinted(donor, campaignId, tierId, amount);
+            }
+        }
+    }
+
 }
