@@ -31,4 +31,47 @@ library CampaignLib {
     // ==================== Structs ====================
 
     /// @notice Configuration for creating a new campaign
+    struct CampaignConfig {
+        address creator;            // Campaign creator (beneficiary)
+        address paymentToken;       // ERC-20 token for donations (address(0) for ETH)
+        uint256 goalAmount;         // Total fundraising goal
+        uint64 deadline;            // Campaign end timestamp
+        string metadataURI;         // IPFS URI for campaign details (title, description, images)
+        uint256[] milestoneAmounts; // Target amount for each milestone
+        string[] milestoneDescriptions; // Description for each milestone
+        uint64[] milestoneDeadlines;    // Deadline for each milestone
+    }
+
+    /// @notice On-chain state of a milestone
+    struct Milestone {
+        string description;        // Milestone description
+        uint256 targetAmount;      // Amount to be released upon completion
+        uint256 releasedAmount;    // Amount already released
+        bytes32 evidenceHash;      // IPFS hash of evidence documents
+        MilestoneStatus status;    // Current milestone status
+        uint64 deadline;           // Milestone deadline timestamp
+    }
+
+    // ==================== Functions ====================
+
+    /**
+     * @notice Validates campaign configuration parameters.
+     * @param config The campaign configuration to validate.
+     * @return isValid True if all parameters are valid.
+     */
+    function validateConfig(CampaignConfig memory config) internal view returns (bool isValid) {
+        // Basic validation
+        if (config.creator == address(0)) return false;
+        if (config.goalAmount == 0) return false;
+        if (config.deadline <= block.timestamp) return false;
+        if (bytes(config.metadataURI).length == 0) return false;
+
+        // Milestone validation
+        uint256 milestoneCount = config.milestoneAmounts.length;
+        if (milestoneCount == 0) return false;
+        if (milestoneCount != config.milestoneDescriptions.length) return false;
+        if (milestoneCount != config.milestoneDeadlines.length) return false;
+
+        // Sum of milestones must equal goal
+}
 }

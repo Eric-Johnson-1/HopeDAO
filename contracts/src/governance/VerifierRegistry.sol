@@ -78,4 +78,69 @@ contract VerifierRegistry is AccessControl, ReentrancyGuard {
 
     // ==================== Events ====================
 
+    event VerifierRegistered(address indexed verifier, uint256 stakeAmount);
+    event VerifierStakeIncreased(address indexed verifier, uint256 additionalStake, uint256 totalStake);
+    event VerifierUnstakeRequested(address indexed verifier, uint256 unlockTime);
+    event VerifierUnstaked(address indexed verifier, uint256 amount);
+    event VerifierSlashed(address indexed verifier, uint256 amount, uint256 remainingStake);
+    event VerifierRewarded(address indexed verifier, uint256 amount);
+    event VerifierDeactivated(address indexed verifier, string reason);
+    event VerificationSubmitted(address indexed verifier, uint256 indexed campaignId, bool approved);
+    event ReputationUpdated(address indexed verifier, uint256 oldReputation, uint256 newReputation);
+
+    // ==================== Errors ====================
+
+    error AlreadyRegistered();
+    error NotRegistered();
+    error InsufficientStake(uint256 provided, uint256 required);
+    error VerifierNotActive();
+    error UnstakeCooldownNotMet(uint256 unlockTime);
+    error NoUnstakeRequest();
+    error ZeroAmount();
+    error BelowMinStakeAfterSlash();
+
+    // ==================== Constructor ====================
+
+    /**
+     * @notice Deploys the VerifierRegistry.
+     * @param _hopeToken The HOPE token contract address.
+     * @param admin The governance admin address.
+     */
+    constructor(IERC20 _hopeToken, address admin) {
+        hopeToken = _hopeToken;
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+        _grantRole(GOVERNANCE_ROLE, admin);
+    }
+
+    // ==================== Registration ====================
+
+    /**
+     * @notice Register as a verifier by staking HOPE tokens.
+     * @param amount Amount of HOPE to stake (must be ≥ MIN_STAKE).
+     */
+    function register(uint256 amount) external nonReentrant {
+        if (verifiers[msg.sender].isActive) revert AlreadyRegistered();
+        if (amount < MIN_STAKE) revert InsufficientStake(amount, MIN_STAKE);
+
+        hopeToken.safeTransferFrom(msg.sender, address(this), amount);
+
+        verifiers[msg.sender] = Verifier({
+            staked: amount,
+            reputation: VerificationLib.MAX_REPUTATION / 2, // Start at 50% reputation
+            totalVerified: 0,
+            correctCount: 0,
+            joinedAt: uint64(block.timestamp),
+            unstakeRequestAt: 0,
+            isActive: true
+        });
+
+        // Add to active verifiers list
+        _activeVerifierIndex[msg.sender] = activeVerifiers.length;
+        activeVerifiers.push(msg.sender);
+        activeVerifierCount++;
+        totalStaked += amount;
+
+        emit VerifierRegistered(msg.sender, amount);
+    }
+
 }

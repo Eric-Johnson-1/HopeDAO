@@ -27,4 +27,28 @@ library VerificationLib {
         uint64 timestamp;       // When the verification was submitted
     }
 
+    /**
+     * @notice Calculates the updated reputation after a verification outcome.
+     * @param currentReputation The verifier's current reputation score.
+     * @param wasCorrect Whether the verifier's decision aligned with the final outcome.
+     * @return newReputation The updated reputation score.
+     */
+    function updateReputation(
+        uint256 currentReputation,
+        bool wasCorrect
+    ) internal pure returns (uint256 newReputation) {
+        if (wasCorrect) {
+            newReputation = currentReputation + CORRECT_VERIFICATION_POINTS;
+            if (newReputation > MAX_REPUTATION) {
+                newReputation = MAX_REPUTATION;
+            }
+        } else {
+            if (currentReputation > INCORRECT_VERIFICATION_PENALTY) {
+                newReputation = currentReputation - INCORRECT_VERIFICATION_PENALTY;
+            } else {
+                newReputation = 0;
+            }
+        }
+    }
+
 }

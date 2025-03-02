@@ -35,3 +35,27 @@ contract HopeGovernor is
     GovernorVotes,
     GovernorVotesQuorumFraction,
     GovernorTimelockControl
+{
+    /**
+     * @notice Deploys the HopeGovernor.
+     * @param _token The HOPE governance token (ERC20Votes).
+     * @param _timelock The TimelockController for delayed execution.
+     */
+    constructor(
+        IVotes _token,
+        TimelockController _timelock
+    )
+        Governor("HopeDAO Governor")
+        GovernorSettings(
+            7200,    // votingDelay: ~1 day (assuming 12s blocks)
+            36000,   // votingPeriod: ~5 days
+            100e18   // proposalThreshold: 100 HOPE tokens
+        )
+        GovernorVotes(_token)
+        GovernorVotesQuorumFraction(4) // 4% quorum
+        GovernorTimelockControl(_timelock)
+    {}
+
+    // ==================== Required Overrides ====================
+
+}

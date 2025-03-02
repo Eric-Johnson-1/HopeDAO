@@ -37,5 +37,42 @@ library QuadraticFunding {
                 sumOfContributions += contributions[i];
             }
         }
-}
+
+        // (sum(sqrt(c)))^2 / PRECISION - sum(c)
+        uint256 squaredSum = (sumOfSqrts * sumOfSqrts) / PRECISION;
+        matchAmount = squaredSum > sumOfContributions ? squaredSum - sumOfContributions : 0;
+    }
+
+    /**
+     * @notice Distributes a matching pool across multiple projects using QF.
+     * @param projectContributions Array of contribution arrays for each project.
+     * @param matchingPool Total available matching funds.
+     * @return allocations Array of matching amounts allocated to each project.
+     */
+    function distributeMatchingPool(
+        uint256[][] memory projectContributions,
+        uint256 matchingPool
+    ) internal pure returns (uint256[] memory allocations) {
+        uint256 projectCount = projectContributions.length;
+        allocations = new uint256[](projectCount);
+
+        // Calculate raw matches for each project
+        uint256 totalRawMatch = 0;
+        uint256[] memory rawMatches = new uint256[](projectCount);
+
+        for (uint256 i = 0; i < projectCount; i++) {
+            if (projectContributions[i].length > 0) {
+                rawMatches[i] = calculateMatch(projectContributions[i]);
+                totalRawMatch += rawMatches[i];
+            }
+        }
+
+        // Normalize allocations to fit within the matching pool
+        if (totalRawMatch > 0) {
+            for (uint256 i = 0; i < projectCount; i++) {
+                allocations[i] = (rawMatches[i] * matchingPool) / totalRawMatch;
+            }
+        }
+    }
+
 }
