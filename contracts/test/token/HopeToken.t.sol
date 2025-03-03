@@ -77,4 +77,69 @@ contract HopeTokenTest is Test {
         assertEq(token.getVotes(alice), amount);
     }
 
+    function test_DelegateToOther() public {
+        uint256 amount = 5_000 ether;
+        vm.prank(owner);
+        token.transfer(alice, amount);
+
+        vm.prank(alice);
+        token.delegate(bob);
+
+        vm.roll(block.number + 1);
+
+        assertEq(token.getVotes(bob), amount);
+        assertEq(token.getVotes(alice), 0);
+    }
+
+    // ==================== Burn ====================
+
+    function test_Burn() public {
+        uint256 burnAmount = 100 ether;
+        vm.prank(owner);
+        token.burn(burnAmount);
+
+        assertEq(token.balanceOf(owner), token.MAX_SUPPLY() - burnAmount);
+        assertEq(token.totalSupply(), token.MAX_SUPPLY() - burnAmount);
+    }
+
+    function test_BurnFrom() public {
+        uint256 burnAmount = 200 ether;
+        vm.prank(owner);
+        token.approve(alice, burnAmount);
+
+        vm.prank(alice);
+        token.burnFrom(owner, burnAmount);
+
+        assertEq(token.totalSupply(), token.MAX_SUPPLY() - burnAmount);
+    }
+
+    // ==================== Permit (ERC-2612) ====================
+
+    function test_Permit() public {
+        uint256 privateKey = 0xA11CE;
+        address signer = vm.addr(privateKey);
+        uint256 amount = 1000 ether;
+
+        vm.prank(owner);
+        token.transfer(signer, amount);
+
+        uint256 deadline = block.timestamp + 1 days;
+        uint256 nonce = token.nonces(signer);
+
+        bytes32 domainSeparator = token.DOMAIN_SEPARATOR();
+        bytes32 structHash = keccak256(
+            abi.encode(
+                keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)"),
+                signer,
+                bob,
+                amount,
+                nonce,
+                deadline
+            )
+        );
+        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
+
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, digest);
+
+}
 }
