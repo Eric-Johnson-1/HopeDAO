@@ -536,4 +536,177 @@ contract CampaignTest is Test {
         vm.expectRevert();
         factory.cancelCampaign(id);
     }
+
+    function test_RefundOnCancel() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        uint256 donateAmount = 1000 ether;
+        vm.prank(donor1);
+        campaign.donate{value: donateAmount}(0);
+
+        // Cancel
+        vm.prank(owner);
+        factory.cancelCampaign(id);
+
+        // Claim refund
+        uint256 balBefore = donor1.balance;
+        vm.prank(donor1);
+        campaign.claimRefund();
+
+        assertEq(donor1.balance - balBefore, donateAmount);
+        assertTrue(campaign.refundClaimed(donor1));
+    }
+
+    function test_PartialRefundAfterMilestoneRelease() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        // Donor fully funds the campaign
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        // Approve milestone 0 (releases 5,000 ETH)
+        _approveMilestone(id, campaign, 0);
+        assertEq(campaign.totalReleased(), 5_000 ether);
+
+        // Then cancel the campaign (25,000 ETH unreleased)
+        vm.prank(owner);
+        factory.cancelCampaign(id);
+
+        // Refund should be proportional: donor donated 30,000, unreleased = 25,000
+        // refund = 30,000 * (25,000 / 30,000) = ~25,000 (may have integer division dust)
+        uint256 balBefore = donor1.balance;
+        vm.prank(donor1);
+        campaign.claimRefund();
+
+        uint256 expectedRefund = 25_000 ether;
+        // Allow 1 wei rounding dust from integer division
+        assertApproxEqAbs(donor1.balance - balBefore, expectedRefund, 1e4);
+    }
+
+    function test_RefundOnExpiry() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        uint256 donateAmount = 1000 ether;
+        vm.prank(donor1);
+        campaign.donate{value: donateAmount}(0);
+
+        // Warp past deadline and mark expired
+        vm.warp(block.timestamp + DURATION + 1);
+        campaign.markExpired();
+
+        // Claim refund after expiry
+        uint256 balBefore = donor1.balance;
+        vm.prank(donor1);
+        campaign.claimRefund();
+        assertEq(donor1.balance - balBefore, donateAmount);
+    }
+
+    function test_CannotRefundTwice() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 1000 ether}(0);
+
+        vm.prank(owner);
+        factory.cancelCampaign(id);
+
+        vm.prank(donor1);
+        campaign.claimRefund();
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.RefundAlreadyClaimed.selector);
+        campaign.claimRefund();
+    }
+
+    function test_CannotRefundWithZeroDonation() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 1000 ether}(0);
+
+        vm.prank(owner);
+        factory.cancelCampaign(id);
+
+        // donor2 never donated — should revert
+        vm.prank(donor2);
+        vm.expectRevert(Campaign.NoRefundAvailable.selector);
+        campaign.claimRefund();
+    }
+
+    function test_CannotRefundWhenActive() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 1000 ether}(0);
+
+        // Campaign is still active — refund should fail
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.CampaignNotExpiredOrCancelled.selector);
+        campaign.claimRefund();
+    }
+
+    // ==================== Expiry Tests ====================
+
+    function test_MarkExpired() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        // Warp past deadline
+        vm.warp(block.timestamp + DURATION + 1);
+
+        campaign.markExpired();
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Expired));
+    }
+
+    function test_CannotMarkExpiredBeforeDeadline() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.expectRevert(Campaign.CampaignNotExpiredOrCancelled.selector);
+        campaign.markExpired();
+    }
+
+    // ==================== View Functions ====================
+
+    function test_RemainingAmount() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 10_000 ether}(0);
+
+        assertEq(campaign.remainingAmount(), 20_000 ether);
+    }
+
+    function test_RemainingAmountFullyFunded() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        assertEq(campaign.remainingAmount(), 0);
+    }
+
+    function test_ProgressBps() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 15_000 ether}(0);
+
+        assertEq(campaign.progressBps(), 5000); // 50%
+    }
+
+    function test_GetMilestoneCount() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+        assertEq(campaign.getMilestoneCount(), 3);
+    }
+
+    function test_GetAllMilestones() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+        CampaignLib.Milestone[] memory ms = campaign.getAllMilestones();
+        assertEq(ms.length, 3);
+        assertEq(ms[0].targetAmount, 5_000 ether);
+        assertEq(ms[1].targetAmount, 20_000 ether);
+        assertEq(ms[2].targetAmount, 5_000 ether);
+    }
+
+    // ==================== Metadata Tests ====================
+
 }
