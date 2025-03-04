@@ -262,4 +262,278 @@ contract CampaignTest is Test {
         assertEq(id, 0);
     }
 
+    function test_InvalidCampaignId() public {
+        vm.prank(owner);
+        vm.expectRevert();
+        factory.approveCampaign(999);
+    }
+
+    // ==================== ETH Donation Tests ====================
+
+    function test_DonateETH() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        uint256 amount = 1000 ether;
+        vm.prank(donor1);
+        campaign.donate{value: amount}(0);
+
+        assertEq(campaign.totalRaised(), amount);
+        assertEq(campaign.donations(donor1), amount);
+        assertEq(campaign.getDonorCount(), 1);
+    }
+
+    function test_MultipleDonors() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 5000 ether}(0);
+
+        vm.prank(donor2);
+        campaign.donate{value: 3000 ether}(0);
+
+        assertEq(campaign.totalRaised(), 8000 ether);
+        assertEq(campaign.getDonorCount(), 2);
+    }
+
+    function test_MultipleDonationsFromSameDonor() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 1000 ether}(0);
+        vm.prank(donor1);
+        campaign.donate{value: 2000 ether}(0);
+
+        // Donor count should still be 1 (dedup)
+        assertEq(campaign.getDonorCount(), 1);
+        // But total donation tracked correctly
+        assertEq(campaign.donations(donor1), 3000 ether);
+    }
+
+    function test_DonateExactGoal() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        assertEq(campaign.totalRaised(), GOAL);
+        assertEq(campaign.remainingAmount(), 0);
+        assertEq(campaign.progressBps(), 10_000); // 100%
+    }
+
+    function test_CannotDonateOverGoal() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        vm.expectRevert();
+        campaign.donate{value: GOAL + 1 ether}(0);
+    }
+
+    function test_CannotDonateZeroETH() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.ZeroAmount.selector);
+        campaign.donate{value: 0}(0);
+    }
+
+    function test_CannotDonateWhenNotActive() public {
+        (uint256 id, address addr) = _createDefaultCampaign();
+        Campaign campaign = Campaign(payable(addr));
+
+        vm.prank(donor1);
+        vm.expectRevert();
+        campaign.donate{value: 100 ether}(0);
+    }
+
+    function test_CannotDonateAfterDeadline() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        // Warp past deadline
+        vm.warp(block.timestamp + DURATION + 1);
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.CampaignExpired.selector);
+        campaign.donate{value: 100 ether}(0);
+    }
+
+    // ==================== ERC-20 Donation Tests ====================
+
+    function test_DonateERC20() public {
+        (, Campaign campaign) = _createAndApproveERC20Campaign();
+
+        uint256 amount = 5000 ether;
+        vm.prank(donor1);
+        mockToken.approve(address(campaign), amount);
+
+        vm.prank(donor1);
+        campaign.donate(amount);
+
+        assertEq(campaign.totalRaised(), amount);
+        assertEq(campaign.donations(donor1), amount);
+        assertEq(mockToken.balanceOf(address(campaign)), amount);
+    }
+
+    function test_CannotDonateZeroERC20() public {
+        (, Campaign campaign) = _createAndApproveERC20Campaign();
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.ZeroAmount.selector);
+        campaign.donate(0);
+    }
+
+    function test_ERC20DonationOverGoalReverts() public {
+        (, Campaign campaign) = _createAndApproveERC20Campaign();
+
+        uint256 overGoal = 10_001 ether;
+        vm.prank(donor1);
+        mockToken.approve(address(campaign), overGoal);
+
+        vm.prank(donor1);
+        vm.expectRevert();
+        campaign.donate(overGoal);
+    }
+
+    // ==================== Milestone Tests ====================
+
+    function test_SubmitMilestoneEvidence() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        // Donate enough for first milestone
+        vm.prank(donor1);
+        campaign.donate{value: 5000 ether}(0);
+
+        bytes32 evidence = keccak256("medical_receipts");
+        vm.prank(creator);
+        campaign.submitMilestoneEvidence(evidence);
+
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.MilestoneReview));
+    }
+
+    function test_OnlyCreatorCanSubmitEvidence() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: 5000 ether}(0);
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.OnlyCreator.selector);
+        campaign.submitMilestoneEvidence(keccak256("hacker_evidence"));
+    }
+
+    function test_ApproveMilestoneReleasesFunds() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+        uint256 id = 0; // Get campaign ID from factory
+
+        // Fully fund the campaign
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        // Submit evidence for milestone 0
+        bytes32 evidence = keccak256("evidence1");
+        vm.prank(creator);
+        campaign.submitMilestoneEvidence(evidence);
+
+        // Record creator balance before
+        uint256 creatorBalBefore = creator.balance;
+
+        // Approve milestone
+        vm.prank(owner);
+        factory.approveMilestone(id, 0);
+
+        // Check funds released (5000 ETH minus 0.5% fee = 4975 ETH)
+        uint256 expectedFee = (5000 ether * 50) / 10_000; // 25 ETH
+        uint256 expectedNet = 5000 ether - expectedFee;
+
+        assertEq(creator.balance - creatorBalBefore, expectedNet);
+        assertEq(campaign.totalReleased(), 5000 ether);
+    }
+
+    function test_RejectMilestoneAllowsResubmit() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+        uint256 id = 0;
+
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        // Submit and reject
+        vm.prank(creator);
+        campaign.submitMilestoneEvidence(keccak256("bad_evidence"));
+
+        vm.prank(owner);
+        factory.rejectMilestone(id, 0);
+
+        // Campaign should be back to Active
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Active));
+
+        // Creator can resubmit
+        vm.prank(creator);
+        campaign.submitMilestoneEvidence(keccak256("good_evidence"));
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.MilestoneReview));
+    }
+
+    function test_CompleteCampaignLifecycle() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        // Fully fund the campaign
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        // --- Milestone 0: 5,000 ETH ---
+        _approveMilestone(id, campaign, 0);
+        assertEq(campaign.currentMilestone(), 1);
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Active));
+
+        // --- Milestone 1: 20,000 ETH ---
+        _approveMilestone(id, campaign, 1);
+        assertEq(campaign.currentMilestone(), 2);
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Active));
+
+        // --- Milestone 2: 5,000 ETH (final) ---
+        _approveMilestone(id, campaign, 2);
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Completed));
+        assertEq(campaign.totalReleased(), GOAL);
+    }
+
+    function test_InvalidMilestoneIdReverts() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+
+        vm.prank(creator);
+        campaign.submitMilestoneEvidence(keccak256("evidence"));
+
+        // Milestone 99 doesn't exist
+        vm.prank(owner);
+        vm.expectRevert();
+        factory.approveMilestone(id, 99);
+    }
+
+    // ==================== Cancellation & Refund Tests ====================
+
+    function test_CancelCampaign() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(owner);
+        factory.cancelCampaign(id);
+
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Cancelled));
+    }
+
+    function test_CannotCancelCompletedCampaign() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        // Complete the campaign
+        vm.prank(donor1);
+        campaign.donate{value: GOAL}(0);
+        _approveMilestone(id, campaign, 0);
+        _approveMilestone(id, campaign, 1);
+        _approveMilestone(id, campaign, 2);
+        assertEq(uint256(campaign.status()), uint256(CampaignLib.CampaignStatus.Completed));
+
+        // Try to cancel — should revert
+        vm.prank(owner);
+        vm.expectRevert();
+        factory.cancelCampaign(id);
+    }
 }
