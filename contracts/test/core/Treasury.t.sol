@@ -187,4 +187,120 @@ contract TreasuryTest is Test {
 
     // ==================== ERC-20 Withdrawals ====================
 
+    function test_WithdrawERC20() public {
+        vm.prank(admin);
+        treasury.withdrawToken(address(token), recipient, 1000e18, "Token withdrawal");
+        assertEq(token.balanceOf(recipient), 1000e18);
+    }
+
+    function test_WithdrawERC20_RevertsZeroAddress() public {
+        vm.prank(admin);
+        vm.expectRevert(Treasury.ZeroAddress.selector);
+        treasury.withdrawToken(address(token), address(0), 100e18, "Zero");
+    }
+
+    function test_WithdrawERC20_RevertsInsufficientBalance() public {
+        vm.prank(admin);
+        vm.expectRevert();
+        treasury.withdrawToken(address(token), recipient, 100_000e18, "Too much");
+    }
+
+    // ==================== Matching Fund Distribution ====================
+
+    function test_DistributeMatchingFunds_ETH() public {
+        vm.prank(admin);
+        treasury.setDailyWithdrawLimit(200 ether);
+
+        vm.prank(admin);
+        treasury.distributeMatchingFunds(address(receiver), address(0), 50 ether);
+
+        assertEq(address(receiver).balance, 50 ether);
+        assertEq(treasury.totalMatchingDistributed(), 50 ether);
+    }
+
+    function test_DistributeMatchingFunds_ERC20() public {
+        vm.prank(admin);
+        treasury.distributeMatchingFunds(address(receiver), address(token), 500e18);
+
+        assertEq(token.balanceOf(address(receiver)), 500e18);
+        assertEq(treasury.totalMatchingDistributed(), 500e18);
+    }
+
+    function test_DistributeMatchingFunds_RevertsZeroCampaign() public {
+        vm.prank(admin);
+        vm.expectRevert(Treasury.ZeroAddress.selector);
+        treasury.distributeMatchingFunds(address(0), address(0), 10 ether);
+    }
+
+    function test_DistributeMatchingFunds_RevertsZeroAmount() public {
+        vm.prank(admin);
+        vm.expectRevert(Treasury.ZeroAmount.selector);
+        treasury.distributeMatchingFunds(address(receiver), address(0), 0);
+    }
+
+    // ==================== Token Daily Limits ====================
+
+    function test_SetTokenDailyLimit() public {
+        vm.prank(admin);
+        treasury.setTokenDailyLimit(address(token), 1000e18);
+        assertEq(treasury.tokenDailyLimits(address(token)), 1000e18);
+    }
+
+    function test_TokenDailyLimitEnforced() public {
+        vm.prank(admin);
+        treasury.setTokenDailyLimit(address(token), 500e18);
+
+        vm.prank(admin);
+        treasury.withdrawToken(address(token), recipient, 400e18, "First");
+
+        // Second withdrawal exceeds limit
+        vm.prank(admin);
+        vm.expectRevert();
+        treasury.withdrawToken(address(token), recipient, 200e18, "Over");
+    }
+
+    // ==================== Pause ====================
+
+    function test_GuardianCanPause() public {
+        vm.prank(guardian);
+        treasury.pause();
+
+        vm.prank(admin);
+        vm.expectRevert();
+        treasury.withdraw(recipient, 10 ether, "Should fail");
+    }
+
+    function test_AdminCanUnpause() public {
+        vm.prank(guardian);
+        treasury.pause();
+
+        vm.prank(admin);
+        treasury.unpause();
+
+        vm.prank(admin);
+        treasury.withdraw(recipient, 10 ether, "Works again");
+        assertEq(recipient.balance, 10 ether);
+    }
+
+    // ==================== Emergency ====================
+
+    function test_EmergencyWithdraw() public {
+        vm.prank(guardian);
+        treasury.emergencyWithdraw(recipient, address(0), 500 ether);
+        assertEq(recipient.balance, 500 ether);
+    }
+
+    function test_EmergencyWithdrawERC20() public {
+        vm.prank(guardian);
+        treasury.emergencyWithdraw(recipient, address(token), 1000e18);
+        assertEq(token.balanceOf(recipient), 1000e18);
+    }
+
+    function test_OnlyGuardianEmergencyWithdraw() public {
+        vm.prank(recipient);
+        vm.expectRevert();
+        treasury.emergencyWithdraw(recipient, address(0), 500 ether);
+    }
+
+    // ==================== Settings ====================
 }
