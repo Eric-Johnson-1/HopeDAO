@@ -2,13 +2,15 @@
 node_modules/
 
 # Build outputs
-artifacts/
+dist/
+out/
 cache/
-typechain-types/
+broadcast/
 
 # Environment
 .env
 .env.local
+.env.*.local
 
 # IDE
 .vscode/
@@ -21,7 +23,4 @@ Thumbs.db
 
 # Debug
 npm-debug.log*
-
-# Coverage
-coverage/
-lcov-report/
+*.tsbuildinfo

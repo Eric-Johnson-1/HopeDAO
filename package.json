@@ -4,19 +4,15 @@
   "private": true,
   "description": "Decentralized crowdfunding DAO",
   "scripts": {
-    "compile": "hardhat compile",
-    "test": "hardhat test",
-    "clean": "hardhat clean",
-    "deploy": "hardhat run scripts/deploy.js",
-    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
-    "fmt": "prettier --write .",
-    "coverage": "hardhat coverage"
+    "build": "forge build",
+    "test": "forge test -vvv",
+    "fmt": "forge fmt && prettier --write .",
+    "clean": "forge clean",
+    "snapshot": "forge snapshot"
   },
   "license": "MIT",
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
     "dotenv": "^16.3.1",
-    "hardhat": "^2.19.4",
     "prettier": "^3.2.0"
   },
   "dependencies": {
