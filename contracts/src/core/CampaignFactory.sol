@@ -153,4 +153,56 @@ contract CampaignFactory is Ownable, Pausable {
         emit MilestoneRejected(_campaignId, milestoneId);
     }
 
+    /**
+     * @notice Cancel a campaign.
+     * @param _campaignId The campaign ID.
+     */
+    function cancelCampaign(uint256 _campaignId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).cancel();
+        emit CampaignCancelled(_campaignId);
+    }
+
+    /**
+     * @notice Pause a specific campaign (emergency).
+     * @param _campaignId The campaign ID.
+     */
+    function pauseCampaign(uint256 _campaignId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).pause();
+    }
+
+    /**
+     * @notice Unpause a specific campaign.
+     * @param _campaignId The campaign ID.
+     */
+    function unpauseCampaign(uint256 _campaignId) external onlyOperator {
+        address campaignAddr = _getCampaignAddress(_campaignId);
+        Campaign(payable(campaignAddr)).unpause();
+    }
+
+    // ==================== Admin Functions ====================
+
+    /**
+     * @notice Update the protocol fee rate.
+     * @param newFeeRate New fee rate in basis points.
+     */
+    function setFeeRate(uint256 newFeeRate) external onlyOwner {
+        if (newFeeRate > MAX_FEE_RATE) revert InvalidFeeRate(newFeeRate, MAX_FEE_RATE);
+        uint256 oldRate = feeRate;
+        feeRate = newFeeRate;
+        emit FeeRateUpdated(oldRate, newFeeRate);
+    }
+
+    /**
+     * @notice Update the treasury address.
+     * @param newTreasury New treasury address.
+     */
+    function setTreasury(address newTreasury) external onlyOwner {
+        if (newTreasury == address(0)) revert ZeroAddress();
+        address oldTreasury = treasury;
+        treasury = newTreasury;
+        emit TreasuryUpdated(oldTreasury, newTreasury);
+    }
+
 }

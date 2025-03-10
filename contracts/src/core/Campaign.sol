@@ -261,5 +261,89 @@ contract Campaign is ReentrancyGuard, Pausable {
         totalReleased += releaseAmount;
 
         // Transfer funds
-}
+        _transferFunds(creator, netAmount);
+        if (fee > 0) {
+            _transferFunds(treasury, fee);
+        }
+
+        emit MilestoneApproved(milestoneId, releaseAmount);
+        emit FundsReleased(creator, netAmount, fee);
+
+        // Advance to next milestone or complete
+        if (milestoneId + 1 < milestones.length) {
+            currentMilestone = milestoneId + 1;
+            milestones[milestoneId + 1].status = CampaignLib.MilestoneStatus.InProgress;
+            _updateStatus(CampaignLib.CampaignStatus.Active);
+        } else {
+            _updateStatus(CampaignLib.CampaignStatus.Completed);
+        }
+    }
+
+    /**
+     * @notice Reject a milestone (called by factory after DAO vote).
+     * @param milestoneId The milestone index to reject.
+     */
+    function rejectMilestone(uint256 milestoneId) external onlyFactory {
+        if (milestoneId >= milestones.length) revert InvalidMilestone(milestoneId);
+
+        CampaignLib.Milestone storage ms = milestones[milestoneId];
+        if (ms.status != CampaignLib.MilestoneStatus.UnderReview) revert MilestoneNotUnderReview();
+
+        ms.status = CampaignLib.MilestoneStatus.Rejected;
+        // Reset to InProgress so creator can resubmit
+        ms.evidenceHash = bytes32(0);
+        _updateStatus(CampaignLib.CampaignStatus.Active);
+
+        emit MilestoneRejected(milestoneId);
+    }
+
+    /**
+     * @notice Cancel the campaign (called by factory, i.e., DAO governance).
+     */
+    function cancel() external onlyFactory {
+        if (status == CampaignLib.CampaignStatus.Completed) {
+            revert InvalidStatus(status, CampaignLib.CampaignStatus.Active);
+        }
+        _updateStatus(CampaignLib.CampaignStatus.Cancelled);
+    }
+
+    /**
+     * @notice Mark campaign as expired if deadline has passed.
+     */
+    function markExpired() external {
+        if (block.timestamp <= deadline) revert CampaignNotExpiredOrCancelled();
+        if (status != CampaignLib.CampaignStatus.Active && status != CampaignLib.CampaignStatus.MilestoneReview) {
+            revert InvalidStatus(status, CampaignLib.CampaignStatus.Active);
+        }
+        _updateStatus(CampaignLib.CampaignStatus.Expired);
+    }
+
+    /**
+     * @notice Claim a refund (available when campaign is cancelled or expired).
+     */
+    function claimRefund() external nonReentrant {
+        if (status != CampaignLib.CampaignStatus.Cancelled && status != CampaignLib.CampaignStatus.Expired) {
+            revert CampaignNotExpiredOrCancelled();
+        }
+        if (refundClaimed[msg.sender]) revert RefundAlreadyClaimed();
+
+        uint256 donorAmount = donations[msg.sender];
+        if (donorAmount == 0) revert NoRefundAvailable();
+
+        // Calculate refund proportional to unreleased funds
+        uint256 unreleasedRatio = totalRaised > 0
+            ? ((totalRaised - totalReleased) * 1e18) / totalRaised
+            : 0;
+        uint256 refundAmount = (donorAmount * unreleasedRatio) / 1e18;
+
+        if (refundAmount == 0) revert NoRefundAvailable();
+
+        refundClaimed[msg.sender] = true;
+        _transferFunds(msg.sender, refundAmount);
+
+        emit RefundClaimed(msg.sender, refundAmount);
+    }
+
+    // ==================== View Functions ====================
+
 }
