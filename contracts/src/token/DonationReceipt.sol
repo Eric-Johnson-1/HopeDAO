@@ -119,4 +119,39 @@ contract DonationReceipt is ERC1155, AccessControl {
         }
     }
 
+    /**
+     * @notice Returns the current tier of a donor based on their total donations.
+     * @param donor The donor address.
+     * @return tier The highest tier achieved (0 if no donations).
+     */
+    function getDonorTier(address donor) external view returns (uint256 tier) {
+        uint256 total = donorTotalDonated[donor];
+        for (uint256 i = tierThresholds.length; i > 0; i--) {
+            if (total >= tierThresholds[i - 1]) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * @notice Returns the URI for a given token ID.
+     * @param tokenId The token ID.
+     * @return The full URI string.
+     */
+    function uri(uint256 tokenId) public view override returns (string memory) {
+        return string(abi.encodePacked(_baseTokenURI, tokenId.toString(), ".json"));
+    }
+
+    /**
+     * @notice Updates the base URI for token metadata.
+     * @param newBaseURI The new base URI.
+     */
+    function setBaseURI(string memory newBaseURI) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _baseTokenURI = newBaseURI;
+        emit BaseURIUpdated(newBaseURI);
+    }
+
+    // ==================== Soulbound Enforcement ====================
+
 }

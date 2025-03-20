@@ -42,4 +42,19 @@ contract HopeToken is ERC20, ERC20Permit, ERC20Votes, Ownable {
         super._update(from, to, value);
     }
 
+    /**
+     * @dev Override required by ERC20Permit and ERC20Votes which both use Nonces.
+     */
+    function nonces(address owner) public view override(ERC20Permit, Nonces) returns (uint256) {
+        return super.nonces(owner);
+    }
+
+    /**
+     * @notice Burns tokens from the caller's balance.
+     * @param amount The amount of tokens to burn.
+     */
+    function burn(uint256 amount) external {
+        _burn(msg.sender, amount);
+    }
+
 }
