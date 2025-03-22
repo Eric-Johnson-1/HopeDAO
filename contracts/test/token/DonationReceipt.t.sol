@@ -79,4 +79,45 @@ contract DonationReceiptTest is Test {
     }
 
     // ==================== Soulbound ====================
+
+    function test_CannotTransfer() public {
+        // Mint a tier
+        vm.prank(minter);
+        receipt.recordDonation(donor, 1, 1e6);
+
+        // Try to transfer
+        vm.prank(donor);
+        vm.expectRevert(DonationReceipt.SoulboundTransferBlocked.selector);
+        receipt.safeTransferFrom(donor, donor2, 1, 1, "");
+    }
+
+    function test_CannotBatchTransfer() public {
+        vm.prank(minter);
+        receipt.recordDonation(donor, 1, 1e6);
+
+        uint256[] memory ids = new uint256[](1);
+        ids[0] = 1;
+        uint256[] memory amounts = new uint256[](1);
+        amounts[0] = 1;
+
+        vm.prank(donor);
+        vm.expectRevert(DonationReceipt.SoulboundTransferBlocked.selector);
+        receipt.safeBatchTransferFrom(donor, donor2, ids, amounts, "");
+    }
+
+    // ==================== URI ====================
+
+    function test_Uri() public view {
+        assertEq(receipt.uri(1), "ipfs://test/1.json");
+        assertEq(receipt.uri(5), "ipfs://test/5.json");
+    }
+
+    function test_SetBaseURI() public {
+        vm.prank(admin);
+        receipt.setBaseURI("ipfs://newbase/");
+        assertEq(receipt.uri(1), "ipfs://newbase/1.json");
+    }
+
+    // ==================== Access Control ====================
+
 }

@@ -147,4 +147,112 @@ contract VerifierRegistryTest is Test {
         assertGt(balanceAfter, balanceBefore);
     }
 
+    function test_CannotUnstakeBeforeCooldown() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        vm.prank(verifier1);
+        registry.requestUnstake();
+
+        // Only 1 day has passed (cooldown is 7 days)
+        vm.warp(block.timestamp + 1 days);
+
+        vm.prank(verifier1);
+        vm.expectRevert();
+        registry.unstake();
+    }
+
+    // ==================== Access Control ====================
+
+    function test_OnlyGovernanceCanReward() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        vm.prank(nonVerifier);
+        vm.expectRevert();
+        registry.reward(verifier1);
+    }
+
+    function test_OnlyGovernanceCanSlash() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        vm.prank(nonVerifier);
+        vm.expectRevert();
+        registry.slash(verifier1, 100e18);
+    }
+
+    // ==================== Active Status ====================
+
+    function test_VerifierIsInactiveAfterUnstake() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        vm.prank(verifier1);
+        registry.requestUnstake();
+
+        vm.warp(block.timestamp + 7 days + 1);
+
+        vm.prank(verifier1);
+        registry.unstake();
+
+        (,,,,,, bool active) = registry.verifiers(verifier1);
+        assertFalse(active);
+    }
+
+    function test_VerifierDeactivatedWhenSlashedBelowMinStake() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        // Slash enough to go below minimum
+        vm.prank(admin);
+        registry.slash(verifier1, MINIMUM_STAKE);
+
+        (,,,,,, bool active) = registry.verifiers(verifier1);
+        assertFalse(active);
+    }
+
+    // ==================== View Functions ====================
+
+    function test_IsActiveVerifier() public {
+        assertFalse(registry.isActiveVerifier(verifier1));
+
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        assertTrue(registry.isActiveVerifier(verifier1));
+    }
+
+    function test_GetReputation() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        uint256 rep = registry.getReputation(verifier1);
+        assertGt(rep, 0);
+    }
+
+    function test_GetActiveVerifiers() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+        vm.prank(verifier2);
+        registry.register(MINIMUM_STAKE);
+
+        address[] memory activeList = registry.getActiveVerifiers();
+        assertEq(activeList.length, 2);
+    }
+
+    // ==================== Increase Stake ====================
+
+    function test_IncreaseStake() public {
+        vm.prank(verifier1);
+        registry.register(MINIMUM_STAKE);
+
+        uint256 additional = 2_000e18;
+        vm.prank(verifier1);
+        registry.increaseStake(additional);
+
+        (uint256 stake,,,,,,) = registry.verifiers(verifier1);
+        assertEq(stake, MINIMUM_STAKE + additional);
+    }
+
 }
