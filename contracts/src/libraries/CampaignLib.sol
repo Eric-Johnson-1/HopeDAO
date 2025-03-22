@@ -73,5 +73,14 @@ library CampaignLib {
         if (milestoneCount != config.milestoneDeadlines.length) return false;
 
         // Sum of milestones must equal goal
-}
+        uint256 totalMilestoneAmount = 0;
+        for (uint256 i = 0; i < milestoneCount; i++) {
+            if (config.milestoneAmounts[i] == 0) return false;
+            totalMilestoneAmount += config.milestoneAmounts[i];
+        }
+        if (totalMilestoneAmount != config.goalAmount) return false;
+
+        return true;
+    }
+
 }
