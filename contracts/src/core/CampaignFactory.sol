@@ -205,4 +205,41 @@ contract CampaignFactory is Ownable, Pausable {
         emit TreasuryUpdated(oldTreasury, newTreasury);
     }
 
+    /**
+     * @notice Add or remove an operator.
+     * @param operator The operator address.
+     * @param _status True to add, false to remove.
+     */
+    function setOperator(address operator, bool _status) external onlyOwner {
+        if (operator == address(0)) revert ZeroAddress();
+        operators[operator] = _status;
+        emit OperatorUpdated(operator, _status);
+    }
+
+    /**
+     * @notice Update donation receipt contract address.
+     * @param _donationReceipt New DonationReceipt address.
+     */
+    function setDonationReceipt(address _donationReceipt) external onlyOwner {
+        address oldReceipt = donationReceipt;
+        donationReceipt = _donationReceipt;
+        emit DonationReceiptUpdated(oldReceipt, _donationReceipt);
+    }
+
+    /**
+     * @notice Pause all new campaign creation.
+     */
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    /**
+     * @notice Unpause campaign creation.
+     */
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
+    // ==================== View Functions ====================
+
 }
