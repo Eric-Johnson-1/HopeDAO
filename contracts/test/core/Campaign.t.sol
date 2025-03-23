@@ -709,4 +709,93 @@ contract CampaignTest is Test {
 
     // ==================== Metadata Tests ====================
 
+    function test_UpdateMetadataByCreator() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(creator);
+        campaign.updateMetadata("ipfs://QmNewMetadata");
+        assertEq(campaign.metadataURI(), "ipfs://QmNewMetadata");
+    }
+
+    function test_UpdateMetadataByNonCreatorReverts() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(donor1);
+        vm.expectRevert(Campaign.OnlyCreator.selector);
+        campaign.updateMetadata("ipfs://QmHacked");
+    }
+
+    // ==================== Fee Rate Tests ====================
+
+    function test_SetFeeRate() public {
+        vm.prank(owner);
+        factory.setFeeRate(100); // 1%
+        assertEq(factory.feeRate(), 100);
+    }
+
+    function test_CannotExceedMaxFeeRate() public {
+        vm.prank(owner);
+        vm.expectRevert();
+        factory.setFeeRate(300); // 3% > 2% max
+    }
+
+    function test_SetFeeRateToZero() public {
+        vm.prank(owner);
+        factory.setFeeRate(0);
+        assertEq(factory.feeRate(), 0);
+    }
+
+    // ==================== Pause Tests ====================
+
+    function test_PauseCampaign() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(owner);
+        factory.pauseCampaign(id);
+
+        vm.prank(donor1);
+        vm.expectRevert();
+        campaign.donate{value: 100 ether}(0);
+    }
+
+    function test_UnpauseCampaignAllowsDonation() public {
+        (uint256 id, Campaign campaign) = _createAndApproveCampaign();
+
+        vm.prank(owner);
+        factory.pauseCampaign(id);
+
+        vm.prank(owner);
+        factory.unpauseCampaign(id);
+
+        // Should work again after unpause
+        vm.prank(donor1);
+        campaign.donate{value: 100 ether}(0);
+        assertEq(campaign.totalRaised(), 100 ether);
+    }
+
+    // ==================== Event Emission Tests ====================
+
+    function test_EmitDonationReceived() public {
+        (, Campaign campaign) = _createAndApproveCampaign();
+        uint256 amount = 500 ether;
+
+        vm.prank(donor1);
+        vm.expectEmit(true, true, false, true);
+        emit Campaign.DonationReceived(donor1, address(0), amount, amount);
+        campaign.donate{value: amount}(0);
+    }
+
+    function test_EmitCampaignStatusChanged_OnApprove() public {
+        (uint256 id, address addr) = _createDefaultCampaign();
+        Campaign campaign = Campaign(payable(addr));
+
+        vm.prank(owner);
+        vm.expectEmit(true, true, false, false);
+        emit Campaign.CampaignStatusChanged(
+            CampaignLib.CampaignStatus.PendingReview,
+            CampaignLib.CampaignStatus.Active
+        );
+        factory.approveCampaign(id);
+    }
+
 }

@@ -143,4 +143,88 @@ contract VerifierRegistry is AccessControl, ReentrancyGuard {
         emit VerifierRegistered(msg.sender, amount);
     }
 
+    /**
+     * @notice Increase stake as an existing verifier.
+     * @param amount Additional HOPE to stake.
+     */
+    function increaseStake(uint256 amount) external nonReentrant {
+        if (!verifiers[msg.sender].isActive) revert VerifierNotActive();
+        if (amount == 0) revert ZeroAmount();
+
+        hopeToken.safeTransferFrom(msg.sender, address(this), amount);
+        verifiers[msg.sender].staked += amount;
+        totalStaked += amount;
+
+        emit VerifierStakeIncreased(msg.sender, amount, verifiers[msg.sender].staked);
+    }
+
+    /**
+     * @notice Request to unstake and leave the verifier set.
+     *         Starts a 7-day cooldown period.
+     */
+    function requestUnstake() external {
+        Verifier storage v = verifiers[msg.sender];
+        if (!v.isActive) revert VerifierNotActive();
+
+        v.unstakeRequestAt = uint64(block.timestamp);
+        emit VerifierUnstakeRequested(msg.sender, block.timestamp + UNSTAKE_COOLDOWN);
+    }
+
+    /**
+     * @notice Complete unstaking after cooldown period.
+     */
+    function unstake() external nonReentrant {
+        Verifier storage v = verifiers[msg.sender];
+        if (v.unstakeRequestAt == 0) revert NoUnstakeRequest();
+        if (block.timestamp < v.unstakeRequestAt + UNSTAKE_COOLDOWN) {
+            revert UnstakeCooldownNotMet(v.unstakeRequestAt + UNSTAKE_COOLDOWN);
+        }
+
+        uint256 amount = v.staked;
+        v.staked = 0;
+        v.isActive = false;
+        v.unstakeRequestAt = 0;
+
+        // Remove from active verifiers list
+        _removeActiveVerifier(msg.sender);
+        totalStaked -= amount;
+
+        hopeToken.safeTransfer(msg.sender, amount);
+
+        emit VerifierUnstaked(msg.sender, amount);
+    }
+
+    // ==================== Governance Functions ====================
+
+    /**
+     * @notice Slash a verifier's stake for incorrect verification (governance only).
+     * @param verifier The verifier address to slash.
+     * @param amount Amount to slash.
+     */
+    function slash(address verifier, uint256 amount) external onlyRole(GOVERNANCE_ROLE) nonReentrant {
+        Verifier storage v = verifiers[verifier];
+        if (!v.isActive) revert VerifierNotActive();
+
+        uint256 slashAmt = amount > v.staked ? v.staked : amount;
+        v.staked -= slashAmt;
+        totalStaked -= slashAmt;
+
+        // Update reputation
+        uint256 oldRep = v.reputation;
+        v.reputation = VerificationLib.updateReputation(v.reputation, false);
+        emit ReputationUpdated(verifier, oldRep, v.reputation);
+
+        // Deactivate if below minimum stake
+        if (v.staked < MIN_STAKE) {
+            v.isActive = false;
+            _removeActiveVerifier(verifier);
+            emit VerifierDeactivated(verifier, "Below minimum stake after slashing");
+        }
+
+        // Transfer slashed tokens to treasury (caller should be governance/treasury)
+        hopeToken.safeTransfer(msg.sender, slashAmt);
+
+        emit VerifierSlashed(verifier, slashAmt, v.staked);
+    }
+
 }

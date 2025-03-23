@@ -19,4 +19,6 @@ import {TimelockController} from "@openzeppelin/contracts/governance/TimelockCon
  */
 contract HopeTimelock is TimelockController {
     /// @notice Default timelock delay: 48 hours
+    uint256 public constant DEFAULT_DELAY = 2 days;
+
 }

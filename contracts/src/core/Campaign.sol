@@ -346,4 +346,42 @@ contract Campaign is ReentrancyGuard, Pausable {
 
     // ==================== View Functions ====================
 
+    /**
+     * @notice Returns the total number of milestones.
+     */
+    function getMilestoneCount() external view returns (uint256) {
+        return milestones.length;
+    }
+
+    /**
+     * @notice Returns the total number of unique donors.
+     */
+    function getDonorCount() external view returns (uint256) {
+        return donors.length;
+    }
+
+    /**
+     * @notice Returns all milestone data.
+     */
+    function getAllMilestones() external view returns (CampaignLib.Milestone[] memory) {
+        return milestones;
+    }
+
+    /**
+     * @notice Returns the remaining amount needed to reach the goal.
+     */
+    function remainingAmount() external view returns (uint256) {
+        return goalAmount > totalRaised ? goalAmount - totalRaised : 0;
+    }
+
+    /**
+     * @notice Returns the fundraising progress as a percentage (basis points).
+     */
+    function progressBps() external view returns (uint256) {
+        if (goalAmount == 0) return 0;
+        return (totalRaised * 10_000) / goalAmount;
+    }
+
+    // ==================== Admin Functions ====================
+
 }

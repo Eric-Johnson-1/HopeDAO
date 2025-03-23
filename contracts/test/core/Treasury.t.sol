@@ -303,4 +303,46 @@ contract TreasuryTest is Test {
     }
 
     // ==================== Settings ====================
+
+    function test_SetDailyLimit() public {
+        vm.prank(admin);
+        treasury.setDailyWithdrawLimit(200 ether);
+        assertEq(treasury.dailyWithdrawLimit(), 200 ether);
+    }
+
+    // ==================== View Functions ====================
+
+    function test_RemainingDailyAllowance() public {
+        assertEq(treasury.remainingDailyAllowance(), 100 ether);
+
+        vm.prank(admin);
+        treasury.withdraw(recipient, 30 ether, "Partial");
+        assertEq(treasury.remainingDailyAllowance(), 70 ether);
+    }
+
+    function test_RemainingDailyAllowanceResetsAfterDay() public {
+        vm.prank(admin);
+        treasury.withdraw(recipient, 80 ether, "Day 1");
+
+        vm.warp(block.timestamp + 1 days);
+        assertEq(treasury.remainingDailyAllowance(), 100 ether);
+    }
+
+    function test_TokenBalance() public view {
+        assertEq(treasury.tokenBalance(address(token)), 10_000e18);
+    }
+
+    // ==================== Access Control ====================
+
+    function test_OnlyGovernorCanWithdraw() public {
+        vm.prank(recipient);
+        vm.expectRevert();
+        treasury.withdraw(recipient, 10 ether, "Unauthorized");
+    }
+
+    function test_OnlyAdminCanSetDailyLimit() public {
+        vm.prank(recipient);
+        vm.expectRevert();
+        treasury.setDailyWithdrawLimit(999 ether);
+    }
 }

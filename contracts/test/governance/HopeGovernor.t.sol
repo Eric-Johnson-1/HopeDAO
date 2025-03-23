@@ -133,4 +133,65 @@ contract HopeGovernorTest is Test {
         assertEq(against, 0);
         assertEq(abstain, 0);
     }
+
+    function test_VoteAgainst() public {
+        uint256 proposalId = _createProposal();
+
+        vm.roll(block.number + governor.votingDelay() + 1);
+
+        vm.prank(voter1);
+        governor.castVote(proposalId, 0); // 0 = Against
+
+        (uint256 against,,) = governor.proposalVotes(proposalId);
+        assertEq(against, VOTER_TOKENS);
+    }
+
+    function test_VoteAbstain() public {
+        uint256 proposalId = _createProposal();
+
+        vm.roll(block.number + governor.votingDelay() + 1);
+
+        vm.prank(voter1);
+        governor.castVote(proposalId, 2); // 2 = Abstain
+
+        (,, uint256 abstain) = governor.proposalVotes(proposalId);
+        assertEq(abstain, VOTER_TOKENS);
+    }
+
+    function test_CannotVoteBeforeVotingDelay() public {
+        uint256 proposalId = _createProposal();
+
+        // Don't move past voting delay
+        vm.prank(voter1);
+        vm.expectRevert();
+        governor.castVote(proposalId, 1);
+    }
+
+    // ==================== Quorum ====================
+
+    function test_ProposalSucceedsWithQuorum() public {
+        uint256 proposalId = _createProposal();
+
+        vm.roll(block.number + governor.votingDelay() + 1);
+
+        // voter1 has 50M HOPE — should be enough for 4% quorum of 1B total supply
+        vm.prank(voter1);
+        governor.castVote(proposalId, 1);
+
+        // Move past voting period
+        vm.roll(block.number + governor.votingPeriod() + 1);
+
+        assertEq(uint256(governor.state(proposalId)), uint256(IGovernor.ProposalState.Succeeded));
+    }
+
+    function test_ProposalDefeatedIfNoQuorum() public {
+        uint256 proposalId = _createProposal();
+
+        vm.roll(block.number + governor.votingDelay() + 1);
+
+        // voter3 has only 10K HOPE — not enough for quorum
+        vm.prank(voter3);
+        governor.castVote(proposalId, 1);
+
+}
 }

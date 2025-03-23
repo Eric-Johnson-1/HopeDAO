@@ -193,6 +193,100 @@ contract Treasury is AccessControl, ReentrancyGuard, Pausable {
             if (amount > address(this).balance) {
                 revert InsufficientBalance(amount, address(this).balance);
             }
-}
-}
+            (bool success,) = campaign.call{value: amount}("");
+            if (!success) revert EthTransferFailed();
+        } else {
+            IERC20(token).safeTransfer(campaign, amount);
+        }
+
+        emit MatchingFundsDistributed(campaign, amount);
+    }
+
+    // ==================== Admin Functions ====================
+
+    /**
+     * @notice Set daily withdrawal limit for ETH.
+     * @param newLimit New daily limit in wei.
+     */
+    function setDailyWithdrawLimit(uint256 newLimit) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        dailyWithdrawLimit = newLimit;
+        emit DailyLimitUpdated(address(0), newLimit);
+    }
+
+    /**
+     * @notice Set daily withdrawal limit for a specific token.
+     * @param token The token address.
+     * @param newLimit New daily limit.
+     */
+    function setTokenDailyLimit(address token, uint256 newLimit) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        tokenDailyLimits[token] = newLimit;
+        emit DailyLimitUpdated(token, newLimit);
+    }
+
+    /**
+     * @notice Emergency pause (guardian or admin).
+     */
+    function pause() external onlyRole(GUARDIAN_ROLE) {
+        _pause();
+    }
+
+    /**
+     * @notice Unpause (admin only).
+     */
+    function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _unpause();
+    }
+
+    /**
+     * @notice Emergency withdrawal to a safe address (guardian only, bypasses daily limits).
+     * @param to Safe destination address.
+     * @param token Token to withdraw (address(0) for ETH).
+     * @param amount Amount to withdraw.
+     */
+    function emergencyWithdraw(
+        address to,
+        address token,
+        uint256 amount
+    ) external onlyRole(GUARDIAN_ROLE) nonReentrant {
+        if (to == address(0)) revert ZeroAddress();
+
+        if (token == address(0)) {
+            (bool success,) = to.call{value: amount}("");
+            if (!success) revert EthTransferFailed();
+        } else {
+            IERC20(token).safeTransfer(to, amount);
+        }
+
+        emit EmergencyWithdrawal(to, token, amount);
+    }
+
+    // ==================== View Functions ====================
+
+    /**
+     * @notice Get the ETH balance of the treasury.
+     */
+    function ethBalance() external view returns (uint256) {
+        return address(this).balance;
+    }
+
+    /**
+     * @notice Get the token balance of the treasury.
+     * @param token The token address.
+     */
+    function tokenBalance(address token) external view returns (uint256) {
+        return IERC20(token).balanceOf(address(this));
+    }
+
+    /**
+     * @notice Get remaining daily withdrawal allowance for ETH.
+     */
+    function remainingDailyAllowance() external view returns (uint256) {
+        if (block.timestamp >= withdrawWindowStart + 1 days) {
+            return dailyWithdrawLimit;
+        }
+        return dailyWithdrawLimit > dailyWithdrawn ? dailyWithdrawLimit - dailyWithdrawn : 0;
+    }
+
+    // ==================== Internal Functions ====================
+
 }

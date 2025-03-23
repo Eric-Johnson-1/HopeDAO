@@ -141,5 +141,51 @@ contract HopeTokenTest is Test {
 
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(privateKey, digest);
 
+        token.permit(signer, bob, amount, deadline, v, r, s);
+        assertEq(token.allowance(signer, bob), amount);
+    }
+
+    // ==================== Fuzz Tests ====================
+
+    function testFuzz_Transfer(uint256 amount) public {
+        amount = bound(amount, 0, token.MAX_SUPPLY());
+        vm.prank(owner);
+        token.transfer(alice, amount);
+        assertEq(token.balanceOf(alice), amount);
+    }
+
+    function testFuzz_Burn(uint256 amount) public {
+        amount = bound(amount, 0, token.MAX_SUPPLY());
+        vm.prank(owner);
+        token.burn(amount);
+        assertEq(token.totalSupply(), token.MAX_SUPPLY() - amount);
+    }
+
+    // ==================== Additional Coverage ====================
+
+    function test_CannotTransferMoreThanBalance() public {
+        vm.prank(alice);
+        vm.expectRevert();
+        token.transfer(bob, 1); // alice has 0 balance
+    }
+
+    function test_BurnFromRevertsWithoutAllowance() public {
+        vm.prank(owner);
+        token.transfer(alice, 1000e18);
+
+        vm.prank(bob);
+        vm.expectRevert();
+        token.burnFrom(alice, 500e18); // bob has no allowance
+    }
+
+    function test_TransferZeroAmount() public {
+        // ERC-20 spec: zero-amount transfer should succeed
+        vm.prank(owner);
+        token.transfer(alice, 0);
+        assertEq(token.balanceOf(alice), 0);
+    }
+
+    function test_VotingPowerUpdatesOnTransfer() public {
+        // owner delegates to self
 }
 }
