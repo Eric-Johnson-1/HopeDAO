@@ -1,0 +1,5 @@
+# Foundry Dependencies
+/out/
+/cache/
+/broadcast/
+/node_modules/
