@@ -124,4 +124,133 @@ export default function HomePage() {
                 </div>
             </section>
 
+            {/* ==================== Stats Section ==================== */}
+            <section className="relative px-4 py-16 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-5xl">
+                    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                        {STATS.map((stat, i) => (
+                            <motion.div
+                                key={stat.label}
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.5, delay: i * 0.1 }}
+                                className="glass-card p-6 text-center"
+                            >
+                                <stat.icon className="mx-auto mb-2 h-6 w-6 text-primary-500" />
+                                <div className="font-heading text-3xl font-bold">{stat.value}</div>
+                                <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* ==================== Features Section ==================== */}
+            <section className="relative px-4 py-20 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl">
+                    <div className="text-center">
+                        <h2 className="font-heading text-3xl font-bold sm:text-4xl">
+                            Why Choose <span className="text-gradient">HopeDAO</span>?
+                        </h2>
+                        <p className="mt-4 text-lg text-muted-foreground">
+                            Built on blockchain technology with DAO governance to solve the fundamental trust
+                            crisis in traditional crowdfunding.
+                        </p>
+                    </div>
+
+                    <div className="mt-16 grid gap-8 sm:grid-cols-2">
+                        {FEATURES.map((feature, i) => (
+                            <motion.div
+                                key={feature.title}
+                                initial={{ opacity: 0, y: 30 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.5, delay: i * 0.1 }}
+                                className="group glass-card p-8 transition-all hover:shadow-card-hover"
+                            >
+                                <div
+                                    className={`mb-4 inline-flex rounded-xl bg-gradient-to-br ${feature.gradient} p-3 text-white shadow-lg`}
+                                >
+                                    <feature.icon className="h-6 w-6" />
+                                </div>
+                                <h3 className="text-xl font-bold">{feature.title}</h3>
+                                <p className="mt-2 text-muted-foreground">{feature.description}</p>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* ==================== How It Works Section ==================== */}
+            <section className="relative px-4 py-20 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-5xl">
+                    <div className="text-center">
+                        <h2 className="font-heading text-3xl font-bold sm:text-4xl">
+                            How It <span className="text-gradient">Works</span>
+                        </h2>
+                        <p className="mt-4 text-lg text-muted-foreground">
+                            From campaign creation to milestone-based fund release — fully transparent and
+                            community-driven.
+                        </p>
+                    </div>
+
+                    <div className="mt-16 space-y-8">
+                        {STEPS.map((step, i) => (
+                            <motion.div
+                                key={step.step}
+                                initial={{ opacity: 0, x: i % 2 === 0 ? -30 : 30 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.5, delay: 0.1 }}
+                                className="glass-card flex items-start gap-6 p-6 sm:p-8"
+                            >
+                                <div className="flex-shrink-0 font-heading text-4xl font-bold text-primary-500/30">
+                                    {step.step}
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-bold">{step.title}</h3>
+                                    <p className="mt-1 text-muted-foreground">{step.description}</p>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* ==================== CTA Section ==================== */}
+            <section className="relative px-4 py-20 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-4xl text-center">
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        whileInView={{ opacity: 1, scale: 1 }}
+                        viewport={{ once: true }}
+                        className="glass-card bg-gradient-to-br from-primary-500/10 to-primary-600/5 p-12"
+                    >
+                        <h2 className="font-heading text-3xl font-bold sm:text-4xl">
+                            Ready to Make a Difference?
+                        </h2>
+                        <p className="mt-4 text-lg text-muted-foreground">
+                            Join thousands of community members who are revolutionizing charitable giving
+                            through transparent, decentralized crowdfunding.
+                        </p>
+                        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                            <Link
+                                href="/explore"
+                                className="rounded-2xl bg-gradient-to-r from-primary-500 to-primary-600 px-8 py-4 text-lg font-semibold text-white shadow-lg transition-all hover:shadow-xl glow"
+                            >
+                                Donate Now
+                            </Link>
+                            <Link
+                                href="/campaign/create"
+                                className="rounded-2xl border border-primary-500/30 px-8 py-4 text-lg font-semibold text-primary-500 transition-all hover:bg-primary-500/5"
+                            >
+                                Start a Campaign
+                            </Link>
+                        </div>
+                    </motion.div>
+                </div>
+            </section>
+        </div>
+    );
 }
