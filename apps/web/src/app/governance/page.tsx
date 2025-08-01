@@ -168,4 +168,123 @@ export default function GovernancePage() {
                     </div>
                 )}
 
+                {/* Empty State */}
+                {!loading && !error && proposals.length === 0 && (
+                    <div className="text-center py-20">
+                        <div className="text-5xl mb-4">📋</div>
+                        <h3 className="text-xl font-semibold mb-2">No proposals found</h3>
+                        <p className="text-foreground/60">
+                            {statusFilter !== 'all'
+                                ? 'No proposals with this status. Try "all".'
+                                : 'No governance proposals yet. Be the first to propose!'}
+                        </p>
+                    </div>
+                )}
+
+                {/* Proposals List */}
+                {!loading && !error && proposals.length > 0 && (
+                    <div className="space-y-4">
+                        {proposals.map((proposal, i) => {
+                            const config = STATUS_CONFIG[proposal.status] || STATUS_CONFIG.pending;
+                            const StatusIcon = config.icon;
+                            const votesFor = BigInt(proposal.votesFor);
+                            const votesAgainst = BigInt(proposal.votesAgainst);
+                            const totalVotes = votesFor + votesAgainst;
+                            const forPercent = totalVotes > 0n ? Number((votesFor * 100n) / totalVotes) : 0;
+                            const againstPercent = totalVotes > 0n ? Number((votesAgainst * 100n) / totalVotes) : 0;
+
+                            return (
+                                <motion.div
+                                    key={proposal.id}
+                                    initial={{ opacity: 0, y: 15 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: i * 0.04 }}
+                                    className="card-glass p-6 rounded-2xl"
+                                >
+                                    <div className="flex items-start justify-between mb-4">
+                                        <div className="flex-1">
+                                            <div className="flex items-center gap-3 mb-2">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium capitalize',
+                                                        config.bg,
+                                                        config.color,
+                                                    )}
+                                                >
+                                                    <StatusIcon className="w-3.5 h-3.5" />
+                                                    {proposal.status}
+                                                </span>
+                                                <span className="text-xs text-foreground/40">
+                                                    by {proposal.proposer.slice(0, 6)}...{proposal.proposer.slice(-4)}
+                                                </span>
+                                            </div>
+                                            <h3 className="text-lg font-semibold mb-1">{proposal.title}</h3>
+                                            <p className="text-sm text-foreground/50 line-clamp-2">
+                                                {proposal.description}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Vote Breakdown */}
+                                    <div className="space-y-2 mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-12 text-xs text-emerald-400">For</span>
+                                            <div className="flex-1 bg-muted rounded-full h-2">
+                                                <div
+                                                    className="bg-emerald-500 h-2 rounded-full transition-all"
+                                                    style={{ width: `${forPercent}%` }}
+                                                />
+                                            </div>
+                                            <span className="w-20 text-right text-xs text-foreground/60">
+                                                {formatVotes(proposal.votesFor)} ({forPercent}%)
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-12 text-xs text-red-400">Against</span>
+                                            <div className="flex-1 bg-muted rounded-full h-2">
+                                                <div
+                                                    className="bg-red-500 h-2 rounded-full transition-all"
+                                                    style={{ width: `${againstPercent}%` }}
+                                                />
+                                            </div>
+                                            <span className="w-20 text-right text-xs text-foreground/60">
+                                                {formatVotes(proposal.votesAgainst)} ({againstPercent}%)
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Vote Buttons */}
+                                    {proposal.status === 'active' && isConnected && (
+                                        <div className="flex gap-2 pt-3 border-t border-border">
+                                            <button
+                                                onClick={() => handleVote(proposal.proposalId, 1)}
+                                                disabled={isVoting}
+                                                className="flex-1 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition-all text-sm font-medium disabled:opacity-50"
+                                            >
+                                                Vote For
+                                            </button>
+                                            <button
+                                                onClick={() => handleVote(proposal.proposalId, 0)}
+                                                disabled={isVoting}
+                                                className="flex-1 px-4 py-2 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-all text-sm font-medium disabled:opacity-50"
+                                            >
+                                                Vote Against
+                                            </button>
+                                            <button
+                                                onClick={() => handleVote(proposal.proposalId, 2)}
+                                                disabled={isVoting}
+                                                className="flex-1 px-4 py-2 rounded-xl bg-gray-500/10 text-gray-400 hover:bg-gray-500/20 transition-all text-sm font-medium disabled:opacity-50"
+                                            >
+                                                Abstain
+                                            </button>
+                                        </div>
+                                    )}
+                                </motion.div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
 }
