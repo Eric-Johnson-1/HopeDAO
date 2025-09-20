@@ -33,4 +33,22 @@ contract HopeAccount is Account, SignerECDSA, ERC7821, UUPSUpgradeable, Initiali
     /// @notice Emitted when the account is initialized with an owner
     event AccountInitialized(address indexed owner);
 
+    // ==================== Errors ====================
+
+    /// @notice Thrown when passing a zero address as owner
+    error ZeroOwner();
+
+    // ==================== Constructor ====================
+
+    /**
+     * @notice Lock the implementation contract to prevent direct initialization.
+     * @dev Passes address(0) to SignerECDSA since the implementation is never used directly.
+     *      Only proxies of this contract should be initialized.
+     */
+    constructor() SignerECDSA(address(0)) {
+        _disableInitializers();
+    }
+
+    // ==================== Initialization ====================
+
 }
