@@ -51,4 +51,28 @@ contract HopeAccount is Account, SignerECDSA, ERC7821, UUPSUpgradeable, Initiali
 
     // ==================== Initialization ====================
 
+    /**
+     * @notice Initializes the smart account with an ECDSA owner.
+     * @param owner_ The EOA address that controls this account.
+     * @dev Can only be called once, typically by {HopeAccountFactory} during deployment.
+     */
+    function initialize(address owner_) external initializer {
+        if (owner_ == address(0)) revert ZeroOwner();
+        _setSigner(owner_);
+        emit AccountInitialized(owner_);
+    }
+
+    // ==================== ERC-1271: Off-Chain Signature Validation ====================
+
+    /**
+     * @notice Validates an off-chain signature for this smart account (ERC-1271).
+     * @param hash The hash of the signed message.
+     * @param signature The ECDSA signature bytes.
+     * @return magicValue `0x1626ba7e` if valid, `0xffffffff` otherwise.
+     */
+    function isValidSignature(bytes32 hash, bytes calldata signature) external view override returns (bytes4) {
+        if (_rawSignatureValidation(hash.toEthSignedMessageHash(), signature)) {
+            return IERC1271.isValidSignature.selector;
+        }
+}
 }
