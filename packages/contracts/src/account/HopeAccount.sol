@@ -93,4 +93,18 @@ contract HopeAccount is Account, SignerECDSA, ERC7821, UUPSUpgradeable, Initiali
 
     // ==================== UUPS Upgrade Authorization ====================
 
+    /**
+     * @dev Only the account itself (via EntryPoint) can authorize an upgrade.
+     */
+    function _authorizeUpgrade(address) internal override onlyEntryPointOrSelf {}
+
+    // ==================== View Functions ====================
+
+    /**
+     * @notice Returns the current account owner.
+     * @return The owner address that can sign operations for this account.
+     */
+    function owner() external view returns (address) {
+        return signer();
+    }
 }
