@@ -74,5 +74,23 @@ contract HopeAccount is Account, SignerECDSA, ERC7821, UUPSUpgradeable, Initiali
         if (_rawSignatureValidation(hash.toEthSignedMessageHash(), signature)) {
             return IERC1271.isValidSignature.selector;
         }
-}
+        return bytes4(0xffffffff);
+    }
+
+    // ==================== ERC-7821: Execution Authorization ====================
+
+    /**
+     * @dev Authorize the EntryPoint and the account itself to perform batch executions.
+     * @param caller The address attempting to execute.
+     */
+    function _erc7821AuthorizedExecutor(
+        address caller,
+        bytes32 mode,
+        bytes calldata executionData
+    ) internal view override returns (bool) {
+        return caller == address(entryPoint()) || super._erc7821AuthorizedExecutor(caller, mode, executionData);
+    }
+
+    // ==================== UUPS Upgrade Authorization ====================
+
 }
