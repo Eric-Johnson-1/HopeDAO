@@ -52,5 +52,54 @@ contract HopeAccountFactory {
         address predicted = getAddress(owner, salt);
 
         // If account already exists, return it
-}
+        if (predicted.code.length > 0) {
+            return HopeAccount(payable(predicted));
+        }
+
+        // Deploy the proxy and initialize
+        account = HopeAccount(
+            payable(
+                new ERC1967Proxy{salt: combinedSalt}(
+                    address(accountImplementation),
+                    abi.encodeCall(HopeAccount.initialize, (owner))
+                )
+            )
+        );
+
+        emit AccountCreated(address(account), owner, salt);
+    }
+
+    // ==================== Address Computation ====================
+
+    /**
+     * @notice Computes the counterfactual address of an account before deployment.
+     * @param owner The future owner of the account.
+     * @param salt The deployment salt.
+     * @return The predicted deployment address.
+     */
+    function getAddress(address owner, bytes32 salt) public view returns (address) {
+        bytes32 combinedSalt = _combinedSalt(owner, salt);
+
+        return Create2.computeAddress(
+            combinedSalt,
+            keccak256(
+                abi.encodePacked(
+                    type(ERC1967Proxy).creationCode,
+                    abi.encode(
+                        address(accountImplementation),
+                        abi.encodeCall(HopeAccount.initialize, (owner))
+                    )
+                )
+            )
+        );
+    }
+
+    // ==================== Internal Helpers ====================
+
+    /**
+     * @dev Combines the owner address with the salt to ensure unique per-owner addresses.
+     */
+    function _combinedSalt(address owner, bytes32 salt) internal pure returns (bytes32) {
+        return keccak256(abi.encodePacked(owner, salt));
+    }
 }
