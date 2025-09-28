@@ -166,4 +166,83 @@ contract HopePaymaster is IPaymaster, Ownable, Pausable {
         return (abi.encode(user, today, maxCost), ERC4337Utils.SIG_VALIDATION_SUCCESS);
     }
 
+    /**
+     * @notice Called after UserOperation execution to adjust actual spending.
+     * @dev Refunds the difference between pre-charged maxCost and actualGasCost.
+     * @param context The context returned by validatePaymasterUserOp.
+     * @param actualGasCost The actual gas cost incurred by the operation.
+     * @param actualUserOpFeePerGas The actual gas price paid.
+     */
+    function postOp(
+        PostOpMode,
+        bytes calldata context,
+        uint256 actualGasCost,
+        uint256 actualUserOpFeePerGas
+    ) external onlyEntryPoint {
+        (address user, uint256 day, uint256 preCharged) = abi.decode(context, (address, uint256, uint256));
+
+        // Refund the overcharged amount
+        uint256 refund = preCharged - actualGasCost;
+        if (refund > 0) {
+            userDailySpent[user][day] -= refund;
+            globalDailySpent[day] -= refund;
+        }
+
+        emit GasSponsored(user, actualGasCost);
+    }
+
+    // ==================== Admin Functions ====================
+
+    /**
+     * @notice Updates the trusted verifier address.
+     * @param newVerifier The new backend signer address.
+     */
+    function setVerifier(address newVerifier) external onlyOwner {
+        if (newVerifier == address(0)) revert ZeroAddress();
+        address old = verifier;
+        verifier = newVerifier;
+        emit VerifierUpdated(old, newVerifier);
+    }
+
+    /**
+     * @notice Updates spending limits.
+     * @param newUserDailyLimit New per-user daily gas limit.
+     * @param newGlobalDailyLimit New global daily gas budget.
+     */
+    function setLimits(uint256 newUserDailyLimit, uint256 newGlobalDailyLimit) external onlyOwner {
+        userDailyLimit = newUserDailyLimit;
+        globalDailyLimit = newGlobalDailyLimit;
+        emit LimitsUpdated(newUserDailyLimit, newGlobalDailyLimit);
+    }
+
+    /**
+     * @notice Deposits ETH into the EntryPoint to fund gas sponsorship.
+     */
+    function deposit() external payable onlyOwner {
+        ENTRY_POINT.depositTo{value: msg.value}(address(this));
+        emit Deposited(msg.value);
+    }
+
+    /**
+     * @notice Withdraws excess funds from the EntryPoint.
+     * @param to The recipient of the withdrawal.
+     * @param amount The amount to withdraw.
+     */
+    function withdrawFromEntryPoint(address payable to, uint256 amount) external onlyOwner {
+        ENTRY_POINT.withdrawTo(to, amount);
+        emit Withdrawn(to, amount);
+    }
+
+    /// @notice Emergency pause — blocks all new sponsorships
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    /// @notice Resume sponsorships after emergency
+    function unpause() external onlyOwner {
+        _unpause();
+    }
+
+    /// @notice Allow receiving ETH to fund the paymaster
+    receive() external payable {}
 }
