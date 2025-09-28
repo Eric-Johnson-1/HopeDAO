@@ -93,4 +93,77 @@ contract HopePaymaster is IPaymaster, Ownable, Pausable {
 
     // ==================== Constructor ====================
 
+    /**
+     * @notice Deploys the HopePaymaster.
+     * @param entryPoint_ The ERC-4337 EntryPoint contract address.
+     * @param owner_ The admin that can configure limits and withdraw.
+     * @param verifier_ The trusted backend signer for sponsorship approvals.
+     * @param userDailyLimit_ Initial per-user daily gas limit (wei).
+     * @param globalDailyLimit_ Initial global daily gas budget (wei).
+     */
+    constructor(
+        address entryPoint_,
+        address owner_,
+        address verifier_,
+        uint256 userDailyLimit_,
+        uint256 globalDailyLimit_
+    ) Ownable(owner_) {
+        if (entryPoint_ == address(0) || verifier_ == address(0)) revert ZeroAddress();
+
+        ENTRY_POINT = IEntryPoint(entryPoint_);
+        verifier = verifier_;
+        userDailyLimit = userDailyLimit_;
+        globalDailyLimit = globalDailyLimit_;
+    }
+
+    // ==================== IPaymaster Implementation ====================
+
+    /**
+     * @notice Validates whether a UserOperation should be sponsored.
+     * @dev Checks: not paused, valid verifier signature, within daily limits.
+     *      The paymasterAndData field must contain: [paymaster address (20B)] + [signature (65B)]
+     * @param userOp The user operation to validate.
+     * @param userOpHash The hash of the user operation.
+     * @param maxCost The maximum gas cost that would be charged.
+     * @return context Encoded context (user address) passed to postOp.
+     * @return validationData 0 on success, 1 on failure.
+     */
+    function validatePaymasterUserOp(
+        PackedUserOperation calldata userOp,
+        bytes32 userOpHash,
+        uint256 maxCost
+    ) external onlyEntryPoint whenNotPaused returns (bytes memory context, uint256 validationData) {
+        address user = userOp.sender;
+        uint256 today = block.timestamp / 1 days;
+
+        // Check per-user daily limit
+        if (userDailySpent[user][today] + maxCost > userDailyLimit) {
+            return ("", ERC4337Utils.SIG_VALIDATION_FAILED);
+        }
+
+        // Check global daily limit
+        if (globalDailySpent[today] + maxCost > globalDailyLimit) {
+            return ("", ERC4337Utils.SIG_VALIDATION_FAILED);
+        }
+
+        // Verify the backend signer approved this UserOp
+        // paymasterAndData layout: [paymaster address 20B] | [signature 65B]
+        bytes calldata paymasterSignature = userOp.paymasterAndData[20:85];
+        bytes32 signedHash = keccak256(
+            abi.encodePacked(userOpHash, block.chainid, address(this))
+        ).toEthSignedMessageHash();
+
+        address recovered = signedHash.recover(paymasterSignature);
+        if (recovered != verifier) {
+            return ("", ERC4337Utils.SIG_VALIDATION_FAILED);
+        }
+
+        // Pre-charge the limits (actual cost may differ; adjusted in postOp)
+        userDailySpent[user][today] += maxCost;
+        globalDailySpent[today] += maxCost;
+
+        // Pass user and pre-charged cost as context for postOp refund
+        return (abi.encode(user, today, maxCost), ERC4337Utils.SIG_VALIDATION_SUCCESS);
+    }
+
 }
