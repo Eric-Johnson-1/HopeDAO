@@ -100,5 +100,98 @@ contract HopePaymasterTest is Test {
     function test_PauseAndUnpause() public {
         vm.startPrank(admin);
 
+        paymaster.pause();
+        assertTrue(paymaster.paused());
+
+        paymaster.unpause();
+        assertFalse(paymaster.paused());
+
+        vm.stopPrank();
+    }
+
+    function test_OnlyOwnerCanPause() public {
+        vm.prank(user);
+        vm.expectRevert();
+        paymaster.pause();
+    }
+
+    function test_OnlyOwnerCanUnpause() public {
+        vm.prank(admin);
+        paymaster.pause();
+
+        vm.prank(user);
+        vm.expectRevert();
+        paymaster.unpause();
+    }
+
+    // ==================== Receive ETH ====================
+
+    function test_CanReceiveETH() public {
+        vm.deal(user, 1 ether);
+        vm.prank(user);
+        (bool success, ) = address(paymaster).call{value: 0.5 ether}("");
+        assertTrue(success);
+        assertEq(address(paymaster).balance, 0.5 ether);
+    }
+
+    // ==================== Events ====================
+
+    function test_VerifierUpdatedEvent() public {
+        address newVerifier = makeAddr("newVerifier");
+
+        vm.prank(admin);
+        vm.expectEmit(true, true, false, false);
+        emit HopePaymaster.VerifierUpdated(verifier, newVerifier);
+        paymaster.setVerifier(newVerifier);
+    }
+
+    function test_LimitsUpdatedEvent() public {
+        vm.prank(admin);
+        vm.expectEmit(false, false, false, true);
+        emit HopePaymaster.LimitsUpdated(0.05 ether, 5 ether);
+        paymaster.setLimits(0.05 ether, 5 ether);
+    }
+
+    // ==================== Additional Coverage ====================
+
+    function test_ReceiveETHMultiple() public {
+        address user2 = makeAddr("user2");        vm.deal(user2, 5 ether);
+
+        vm.prank(user2);
+        (bool s1,) = address(paymaster).call{value: 1 ether}("");
+        assertTrue(s1);
+
+        vm.prank(user2);
+        (bool s2,) = address(paymaster).call{value: 2 ether}("");
+        assertTrue(s2);
+
+        assertEq(address(paymaster).balance, 3 ether);
+    }
+
+    function test_NonOwnerCannotSetVerifier() public {
+        address random = makeAddr("random");
+        vm.prank(random);
+        vm.expectRevert();
+        paymaster.setVerifier(random);
+    }
+
+    function test_NonOwnerCannotSetLimits() public {
+        address random = makeAddr("random");
+        vm.prank(random);
+        vm.expectRevert();
+        paymaster.setLimits(1 ether, 10 ether);
+    }
+
+    function test_CannotSetVerifierToZeroAddress() public {
+        vm.prank(admin);
+        vm.expectRevert();
+        paymaster.setVerifier(address(0));
+    }
+
+    function test_InitialConfiguration() public view {
+        assertEq(paymaster.verifier(), verifier);
+        assertGt(paymaster.userDailyLimit(), 0);
+        assertGt(paymaster.globalDailyLimit(), 0);
+    }
 }
-}
+
