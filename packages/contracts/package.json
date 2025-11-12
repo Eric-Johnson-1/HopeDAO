@@ -1,11 +1,19 @@
 {
-  "name": "@hopedao/contracts",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "build": "forge build",
-    "test": "forge test -vvv",
-    "fmt": "forge fmt",
-    "snapshot": "forge snapshot"
-  }
+    "name": "@hopedao/contracts",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "build": "forge build",
+        "test": "forge test -vvv",
+        "test:gas": "forge test --gas-report",
+        "fmt": "forge fmt",
+        "fmt:check": "forge fmt --check",
+        "clean": "forge clean"
+    },
+    "devDependencies": {
+        "forge-std": "github:foundry-rs/forge-std"
+    },
+    "dependencies": {
+        "@openzeppelin/contracts": "^5.2.0"
+    }
 }
