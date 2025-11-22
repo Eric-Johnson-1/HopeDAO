@@ -1,0 +1,53 @@
+# Dependencies
+node_modules
+**/node_modules
+
+# Build outputs
+.next
+out
+dist
+packages/contracts/out
+packages/contracts/cache
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Environment files (should not be baked into images)
+.env
+.env.local
+.env.*.local
+
+# Documentation (not needed in production images)
+项目文档
+README.md
+LICENSE
+*.md
+!apps/api/drizzle/*.sql
+
+# Development configs
+.eslintrc*
+.prettierrc*
+turbo.json
+biome.json
+
+# Test files
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/test
+**/tests
+packages/contracts/test
+
+# CI/CD
+.github
+
+# Artifacts
+.gemini
