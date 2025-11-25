@@ -71,3 +71,38 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      - name: Generate migrations (verify schema)
+        run: DATABASE_URL="postgresql://ci:ci@localhost/ci" bun run db:generate
+        continue-on-error: true
+
+  # ==================== Frontend Web ====================
+  web:
+    name: 🌐 Web (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Lint
+        run: bun run lint
+        continue-on-error: true
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Build
+        run: bun run build
+        env:
+          NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ci-test-id
+          NEXT_PUBLIC_API_URL: http://localhost:3001
