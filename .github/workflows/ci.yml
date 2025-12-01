@@ -1,0 +1,128 @@
+# HopeDAO CI Pipeline
+# Runs on every push and pull request to main
+# Jobs: lint/type-check, contracts test, API build, Web build, Docker build
+
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  FOUNDRY_PROFILE: ci
+
+jobs:
+  # ==================== Smart Contracts ====================
+  contracts:
+    name: 🔨 Contracts (Forge)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build contracts
+        run: forge build --sizes
+
+      - name: Run tests
+        run: forge test -vvv
+
+      - name: Run gas snapshot
+        run: forge snapshot --check || true
+
+  # ==================== Backend API ====================
+  api:
+    name: 🚀 API (Bun)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Build
+        run: bun run build
+
+      - name: Generate migrations (verify schema)
+        run: DATABASE_URL="postgresql://ci:ci@localhost/ci" bun run db:generate
+        continue-on-error: true
+
+  # ==================== Frontend Web ====================
+  web:
+    name: 🌐 Web (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Lint
+        run: bun run lint
+        continue-on-error: true
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Build
+        run: bun run build
+        env:
+          NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ci-test-id
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  # ==================== Docker Build ====================
+  docker:
+    name: 🐳 Docker Build
+    runs-on: ubuntu-latest
+    needs: [contracts, api, web]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t hopedao-api .
+
+      - name: Build Web image
+        run: |
+          docker build \
+            -f apps/web/Dockerfile \
+            --build-arg NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=ci-test-id \
+            --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001 \
+            -t hopedao-web .
