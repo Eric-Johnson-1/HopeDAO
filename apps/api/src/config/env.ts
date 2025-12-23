@@ -24,7 +24,7 @@ const envSchema = z
         NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 
         /** PostgreSQL connection string. */
-        DATABASE_URL: z.string().url('DATABASE_URL must be a valid PostgreSQL URL'),
+        DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
         /** Base Sepolia RPC endpoint. */
         BASE_SEPOLIA_RPC_URL: z.string().url().default('https://sepolia.base.org'),
