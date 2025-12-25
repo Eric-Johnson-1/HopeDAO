@@ -104,9 +104,12 @@ async function bootstrap(): Promise<void> {
     startIndexer();
 }
 
-bootstrap();
-
-console.log(`🚀 HopeDAO API running at http://localhost:${env.PORT} [${env.NODE_ENV}]`);
+bootstrap().then(() => {
+    console.log(`🚀 HopeDAO API running at http://localhost:${env.PORT} [${env.NODE_ENV}]`);
+}).catch((error) => {
+    console.error('💀 Fatal startup error:', error);
+    process.exit(1);
+});
 
 export default {
     port: env.PORT,
