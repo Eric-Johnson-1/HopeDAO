@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     webpack: (config: any) => {
         config.resolve.fallback = { fs: false, net: false, tls: false };
-        config.externals.push('pino-pretty', 'lokijs', 'encoding');
+        config.externals = [...(config.externals || []), 'pino-pretty', 'lokijs', 'encoding'];
         return config;
     },
 };
