@@ -1,4 +1,4 @@
-import { type Log, parseAbiItem, formatEther, type Address } from 'viem';
+import { type Log, parseAbiItem, type Address } from 'viem';
 import { publicClient } from '../config/chain';
 import { contracts, CAMPAIGN_FACTORY_ABI, CAMPAIGN_ABI } from '../config/contracts';
 import { db } from '../db';
