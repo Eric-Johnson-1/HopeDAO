@@ -78,7 +78,7 @@ app.notFound((c) => {
 
 // ==================== Error Handler ====================
 app.onError((err, c) => {
-    console.error('Unhandled error:', err);
+    console.error(`[${c.get('requestId')}] Unhandled error:`, err.message, err.stack);
     return c.json(
         {
             error: 'Internal Server Error',
