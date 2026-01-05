@@ -9,6 +9,7 @@ import { tokenRoutes } from './routes/token';
 import { verifierRoutes } from './routes/verifiers';
 import { healthRoutes } from './routes/health';
 import { rateLimiter } from './middleware/rate-limiter';
+import { requestId } from './middleware/request-id';
 import { env } from './config/env';
 import { runMigrations } from './db';
 import { startIndexer } from './indexer';
@@ -30,6 +31,7 @@ import { startIndexer } from './indexer';
 const app = new Hono();
 
 // ==================== Middleware ====================
+app.use('*', requestId());
 app.use('*', logger());
 app.use('/api/*', rateLimiter(100, 60_000)); // 100 req/min per IP
 app.use('*', prettyJSON());
@@ -76,11 +78,12 @@ app.notFound((c) => {
 
 // ==================== Error Handler ====================
 app.onError((err, c) => {
-    console.error('Unhandled error:', err);
+    console.error(`[${c.get('requestId')}] Unhandled error:`, err.message, err.stack);
     return c.json(
         {
             error: 'Internal Server Error',
             message: env.NODE_ENV === 'development' ? err.message : 'Something went wrong',
+            requestId: c.get('requestId'),
         },
         500,
     );
