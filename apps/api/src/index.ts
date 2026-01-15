@@ -114,6 +114,27 @@ bootstrap().then(() => {
     process.exit(1);
 });
 
+// ==================== Graceful Shutdown ====================
+
+/**
+ * Handle SIGINT / SIGTERM for graceful shutdown.
+ * Closes the database connection pool before exiting.
+ */
+async function shutdown(signal: string): Promise<void> {
+    console.log(`\n🛑 Received ${signal} — shutting down gracefully...`);
+    try {
+        const { client } = await import('./db');
+        await client.end();
+        console.log('🗄️  Database connections closed.');
+    } catch {
+        // Best-effort cleanup
+    }
+    process.exit(0);
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+
 export default {
     port: env.PORT,
     fetch: app.fetch,
