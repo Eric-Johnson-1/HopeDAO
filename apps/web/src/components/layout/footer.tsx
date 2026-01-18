@@ -27,7 +27,7 @@ const FOOTER_LINKS = {
  */
 export function Footer() {
     return (
-        <footer className="border-t border-white/10 bg-gradient-to-b from-transparent to-black/5 dark:to-black/20">
+        <footer aria-label="Site footer" className="border-t border-white/10 bg-gradient-to-b from-transparent to-black/5 dark:to-black/20">
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
                     {/* Brand Column */}
