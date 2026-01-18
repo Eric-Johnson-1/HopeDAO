@@ -62,9 +62,16 @@ export default function RootLayout({
         <html lang="en" suppressHydrationWarning>
             <body className={`${inter.variable} ${outfit.variable} font-sans antialiased`}>
                 <Providers>
+                    {/* Skip-to-content link for keyboard/screen reader users */}
+                    <a
+                        href="#main-content"
+                        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary-500 focus:px-4 focus:py-2 focus:text-white focus:shadow-lg"
+                    >
+                        Skip to content
+                    </a>
                     <div className="flex min-h-screen flex-col">
                         <Header />
-                        <main className="flex-1">{children}</main>
+                        <main id="main-content" className="flex-1" role="main">{children}</main>
                         <Footer />
                     </div>
                 </Providers>
