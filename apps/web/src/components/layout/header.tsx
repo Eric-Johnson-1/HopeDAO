@@ -46,7 +46,7 @@ export function Header() {
                 </Link>
 
                 {/* Desktop Navigation */}
-                <nav className="hidden items-center gap-1 md:flex">
+                <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
                     {NAV_LINKS.map((link) => (
                         <Link
                             key={link.href}
@@ -109,7 +109,7 @@ export function Header() {
             {/* Mobile Menu */}
             {isMobileMenuOpen && (
                 <div className="border-t border-white/10 bg-background/95 backdrop-blur-xl md:hidden">
-                    <nav className="flex flex-col gap-1 p-4">
+                    <nav aria-label="Mobile navigation" className="flex flex-col gap-1 p-4">
                         {NAV_LINKS.map((link) => (
                             <Link
                                 key={link.href}
