@@ -100,6 +100,7 @@ export function Header() {
                         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                         className="rounded-lg p-2 text-muted-foreground md:hidden"
                         aria-label="Toggle menu"
+                        aria-expanded={isMobileMenuOpen}
                     >
                         {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                     </button>
