@@ -131,6 +131,7 @@ export default function ExplorePage() {
                         <input
                             type="text"
                             placeholder="Search campaigns..."
+                            aria-label="Search campaigns"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full pl-12 pr-4 py-3 rounded-xl bg-background/50 border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
@@ -174,7 +175,7 @@ export default function ExplorePage() {
 
                 {/* Loading State */}
                 {loading && (
-                    <div className="flex items-center justify-center py-20">
+                    <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
                         <Loader2 className="w-8 h-8 animate-spin text-primary" />
                         <span className="ml-3 text-foreground/60">Loading campaigns...</span>
                     </div>
@@ -182,7 +183,7 @@ export default function ExplorePage() {
 
                 {/* Error State */}
                 {error && !loading && (
-                    <div className="text-center py-20">
+                    <div className="text-center py-20" role="alert">
                         <p className="text-red-400 mb-4">{error}</p>
                         <button
                             onClick={loadCampaigns}
