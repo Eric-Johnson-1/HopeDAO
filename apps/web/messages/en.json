@@ -1,0 +1,86 @@
+{
+    "common": {
+        "appName": "HopeDAO",
+        "tagline": "Decentralized Mutual Aid Crowdfunding",
+        "learnMore": "Learn More",
+        "viewAll": "View All",
+        "loading": "Loading...",
+        "error": "Something went wrong",
+        "retry": "Retry",
+        "noResults": "No results found"
+    },
+    "nav": {
+        "home": "Home",
+        "explore": "Explore",
+        "governance": "Governance",
+        "verify": "Verify",
+        "analytics": "Analytics",
+        "about": "About",
+        "createCampaign": "Create Campaign",
+        "connectWallet": "Connect Wallet",
+        "skipToContent": "Skip to content"
+    },
+    "home": {
+        "badge": "Built on Base L2 — Fast & Low Cost",
+        "heading": "Transparent Crowdfunding",
+        "headingHighlight": "Powered by Community",
+        "subtitle": "HopeDAO eliminates the trust crisis in crowdfunding. Every donation is traceable on-chain, funds are released through milestones, and all decisions are community-driven.",
+        "exploreCTA": "Explore Campaigns",
+        "createCTA": "Start a Campaign",
+        "donateCTA": "Donate Now",
+        "readyHeading": "Ready to Make a Difference?",
+        "readySubtitle": "Join thousands of community members who are revolutionizing charitable giving through transparent, decentralized crowdfunding."
+    },
+    "explore": {
+        "heading": "Explore",
+        "headingHighlight": "Campaigns",
+        "subtitle": "Discover verified campaigns making a real difference. Every donation is transparent and milestone-tracked on-chain.",
+        "searchPlaceholder": "Search campaigns...",
+        "noResults": "No campaigns found",
+        "noResultsSearch": "Try a different search term or filter.",
+        "noResultsEmpty": "Be the first to create a campaign!",
+        "donors": "donors",
+        "daysLeft": "days left",
+        "ended": "Ended",
+        "previous": "← Previous",
+        "next": "Next →",
+        "page": "Page {page} of {totalPages}"
+    },
+    "stats": {
+        "totalRaised": "Total Raised",
+        "campaignsFunded": "Campaigns Funded",
+        "communityMembers": "Community Members",
+        "daoProposals": "DAO Proposals"
+    },
+    "features": {
+        "sectionTitle": "Why Choose",
+        "sectionHighlight": "HopeDAO",
+        "sectionSubtitle": "Built on blockchain technology with DAO governance to solve the fundamental trust crisis in traditional crowdfunding.",
+        "transparent": "Fully Transparent",
+        "transparentDesc": "Every donation, every expense, every decision is recorded on-chain. Audit the complete fund flow in real-time.",
+        "governed": "Community Governed",
+        "governedDesc": "DAO-driven governance ensures projects are reviewed, approved, and monitored by the community, not a centralized entity.",
+        "milestone": "Milestone-Based Release",
+        "milestoneDesc": "Funds are released in stages as milestones are verified, preventing misuse and ensuring accountability.",
+        "quadratic": "Quadratic Funding",
+        "quadraticDesc": "Matching pools amplify small donations, ensuring projects with broad community support receive the most funding."
+    },
+    "howItWorks": {
+        "sectionTitle": "How It",
+        "sectionHighlight": "Works",
+        "sectionSubtitle": "From campaign creation to milestone-based fund release — fully transparent and community-driven.",
+        "step1Title": "Create a Campaign",
+        "step1Desc": "Submit your story with milestones. Our 3-stage verification (AI → Verifiers → DAO Vote) ensures authenticity.",
+        "step2Title": "Community Review",
+        "step2Desc": "Verified campaigns go live for community voting. Our DAO governance ensures fair, transparent approval.",
+        "step3Title": "Receive Donations",
+        "step3Desc": "Donors contribute ETH or stablecoins. Quadratic funding matching pools amplify every contribution.",
+        "step4Title": "Milestone Release",
+        "step4Desc": "Submit evidence for each milestone. Once verified, funds are automatically released by the smart contract."
+    },
+    "footer": {
+        "copyright": "© {year} HopeDAO. Built with ❤️ for humanity.",
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Service"
+    }
+}
