@@ -1,0 +1,86 @@
+{
+    "common": {
+        "appName": "HopeDAO",
+        "tagline": "去中心化互助众筹平台",
+        "learnMore": "了解更多",
+        "viewAll": "查看全部",
+        "loading": "加载中...",
+        "error": "出现错误",
+        "retry": "重试",
+        "noResults": "未找到结果"
+    },
+    "nav": {
+        "home": "首页",
+        "explore": "探索",
+        "governance": "治理",
+        "verify": "验证",
+        "analytics": "数据分析",
+        "about": "关于",
+        "createCampaign": "发起项目",
+        "connectWallet": "连接钱包",
+        "skipToContent": "跳转到内容"
+    },
+    "home": {
+        "badge": "基于 Base L2 — 快速且低成本",
+        "heading": "透明众筹",
+        "headingHighlight": "社区驱动",
+        "subtitle": "HopeDAO 消除了众筹中的信任危机。每笔捐款都可在链上追溯，资金按里程碑释放，所有决策由社区驱动。",
+        "exploreCTA": "探索项目",
+        "createCTA": "发起项目",
+        "donateCTA": "立即捐赠",
+        "readyHeading": "准备好改变世界了吗？",
+        "readySubtitle": "加入数千名社区成员，通过透明的去中心化众筹革新慈善捐赠。"
+    },
+    "explore": {
+        "heading": "探索",
+        "headingHighlight": "项目",
+        "subtitle": "发现经验证的真实项目。每笔捐款都是透明的，并在链上按里程碑追踪。",
+        "searchPlaceholder": "搜索项目...",
+        "noResults": "未找到项目",
+        "noResultsSearch": "请尝试其他搜索词或筛选条件。",
+        "noResultsEmpty": "成为第一个发起项目的人！",
+        "donors": "名捐赠者",
+        "daysLeft": "天剩余",
+        "ended": "已结束",
+        "previous": "← 上一页",
+        "next": "下一页 →",
+        "page": "第 {page} 页，共 {totalPages} 页"
+    },
+    "stats": {
+        "totalRaised": "总筹款额",
+        "campaignsFunded": "已资助项目",
+        "communityMembers": "社区成员",
+        "daoProposals": "DAO 提案"
+    },
+    "features": {
+        "sectionTitle": "为什么选择",
+        "sectionHighlight": "HopeDAO",
+        "sectionSubtitle": "基于区块链技术和 DAO 治理，从根本上解决传统众筹中的信任危机。",
+        "transparent": "完全透明",
+        "transparentDesc": "每笔捐款、每项支出、每个决策都记录在链上。实时审计完整的资金流向。",
+        "governed": "社区治理",
+        "governedDesc": "DAO 驱动的治理确保项目由社区审核、批准和监督，而非中心化实体。",
+        "milestone": "里程碑释放",
+        "milestoneDesc": "资金按照验证的里程碑分阶段释放，防止滥用并确保问责。",
+        "quadratic": "二次方资助",
+        "quadraticDesc": "配捐池放大小额捐款，确保获得广泛社区支持的项目获得最多资助。"
+    },
+    "howItWorks": {
+        "sectionTitle": "如何",
+        "sectionHighlight": "运作",
+        "sectionSubtitle": "从创建项目到里程碑资金释放 — 完全透明且社区驱动。",
+        "step1Title": "创建项目",
+        "step1Desc": "提交您的故事和里程碑。我们的三阶段验证（AI → 验证者 → DAO 投票）确保真实性。",
+        "step2Title": "社区审核",
+        "step2Desc": "经验证的项目上线供社区投票。DAO 治理确保公平、透明的审批流程。",
+        "step3Title": "接收捐款",
+        "step3Desc": "捐赠者贡献 ETH 或稳定币。二次方资助配捐池放大每一笔贡献。",
+        "step4Title": "里程碑释放",
+        "step4Desc": "为每个里程碑提交证据。一旦验证通过，智能合约自动释放资金。"
+    },
+    "footer": {
+        "copyright": "© {year} HopeDAO。以 ❤️ 为人类而建。",
+        "privacy": "隐私政策",
+        "terms": "服务条款"
+    }
+}
