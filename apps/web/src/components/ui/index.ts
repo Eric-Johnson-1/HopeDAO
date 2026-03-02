@@ -21,3 +21,5 @@ export type { ProgressBarProps } from "./progress-bar";
 
 export { StatCard } from "./stat-card";
 export type { StatCardProps } from "./stat-card";
+
+export { LocaleSwitcher } from './locale-switcher';
