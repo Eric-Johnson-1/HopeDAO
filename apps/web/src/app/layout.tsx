@@ -38,6 +38,12 @@ export const metadata: Metadata = {
         'Base',
     ],
     authors: [{ name: 'HopeDAO Team' }],
+    manifest: '/manifest.json',
+    appleWebApp: {
+        capable: true,
+        statusBarStyle: 'black-translucent',
+        title: 'HopeDAO',
+    },
     openGraph: {
         type: 'website',
         locale: 'en_US',
