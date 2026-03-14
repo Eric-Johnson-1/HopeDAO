@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Outfit } from 'next/font/google';
 import { Providers } from './providers';
 import { Header } from '@/components/layout/header';
@@ -16,6 +16,13 @@ const outfit = Outfit({
     variable: '--font-heading',
     display: 'swap',
 });
+
+export const viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 5,
+    viewportFit: 'cover',
+};
 
 export const metadata: Metadata = {
     title: {
