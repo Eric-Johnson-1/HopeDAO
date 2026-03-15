@@ -7,6 +7,7 @@ import { useState, useEffect, useSyncExternalStore } from 'react';
 import { Menu, X, Heart, Sun, Moon } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
+import { motion, AnimatePresence } from 'framer-motion';
 
 /** SSR-safe client-mount detector using useSyncExternalStore. */
 const emptySubscribe = () => () => {};
@@ -119,8 +120,14 @@ export function Header() {
             </div>
 
             {/* Mobile Menu */}
+            <AnimatePresence>
             {isMobileMenuOpen && (
-                <div className="border-t border-white/10 bg-background/95 backdrop-blur-xl md:hidden">
+                <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="border-t border-white/10 bg-background/95 backdrop-blur-xl md:hidden overflow-hidden">
                     <nav aria-label="Mobile navigation" className="flex flex-col gap-1 p-4">
                         {NAV_LINKS.map((link) => (
                             <Link
@@ -148,8 +155,9 @@ export function Header() {
                             </Link>
                         </div>
                     </nav>
-                </div>
+                </motion.div>
             )}
+            </AnimatePresence>
         </header>
     );
 }
