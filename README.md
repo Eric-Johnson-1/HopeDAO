@@ -375,16 +375,16 @@ The following features are planned for future releases. Contributions and discus
 ### ♿ Accessibility (a11y)
 
 - [ ] Full WCAG 2.2 AA compliance across all pages
-- [ ] Keyboard navigation for all interactive components (modals, dropdowns, carousels)
-- [ ] ARIA live regions for dynamic content updates (donation confirmations, voting results)
+- [x] Keyboard navigation for all interactive components (modals, dropdowns, carousels)
+- [x] ARIA live regions for dynamic content updates (donation confirmations, voting results)
 - [ ] Screen reader–optimized campaign cards and milestone timelines
 - [ ] High-contrast mode toggle and reduced-motion preference support
 - [ ] Focus trapping for modals, slide-over panels, and wallet connection dialogs
-- [ ] Semantic HTML audit and remediation (landmark roles, heading hierarchy)
+- [x] Semantic HTML audit and remediation (landmark roles, heading hierarchy)
 
 ### 🌍 Internationalization (i18n) & Localization
 
-- [ ] Multi-language support via `next-intl` (starting: English, Chinese, Spanish, French, Arabic)
+- [x] Multi-language support via `next-intl` (starting: English, Chinese)
 - [ ] RTL layout support for Arabic, Hebrew, and other RTL languages
 - [ ] Locale-aware number / currency / date formatting
 - [ ] Community-driven translation contribution workflow
@@ -393,7 +393,7 @@ The following features are planned for future releases. Contributions and discus
 ### 📱 Mobile & Progressive Web App
 
 - [ ] Progressive Web App (PWA) with offline support and push notifications
-- [ ] Native-like install experience via `manifest.json`
+- [x] Native-like install experience via `manifest.json`
 - [ ] Mobile wallet deep-linking (MetaMask Mobile, Coinbase Wallet, Rainbow)
 - [ ] Touch-optimized gesture navigation (swipe between campaigns, pull-to-refresh)
 - [ ] Responsive email/notification templates for donation receipts
@@ -437,7 +437,7 @@ The following features are planned for future releases. Contributions and discus
 - [ ] Redis-backed rate limiting for horizontal API scaling
 - [ ] Subgraph (The Graph) for real-time on-chain data indexing
 - [ ] Automated contract verification pipeline on Basescan
-- [ ] End-to-end test suite (Playwright) covering all user flows
+- [x] End-to-end test suite (Playwright) covering all user flows
 - [ ] Performance monitoring and error tracking (Sentry / OpenTelemetry)
 - [ ] Blue-green / canary deployment pipeline with Kubernetes
 - [ ] Database migration CI checks and rollback automation
